@@ -1,0 +1,1511 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Falcon Educacional | Controle de Estudos</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+        :root {
+            --bg: #f4f6fa;
+            --bg-card: #ffffff;
+            --bg-input: #f8fafc;
+            --bg-hover: #f0f2f5;
+            --bg-item: #f4f6fa;
+            --border: #e2e6ee;
+            --border-focus: #8a9bb5;
+            --accent: #1e2b3c;
+            --accent-light: #eef1f5;
+            --success: #2d8f6f;
+            --danger: #c75b6e;
+            --warn: #b8863a;
+            --text: #1a1a1a;
+            --text-secondary: #4a5a6e;
+            --muted: #8a9bb0;
+            --icon-color: #8a9bb0;
+            --icon-hover: #4a5a6e;
+            --font-mono: 'Space Mono', monospace;
+            --font-body: 'DM Sans', sans-serif;
+            --radius: 16px;
+            --radius-sm: 10px;
+            --shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+            --shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.06);
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font-body);
+            padding: 24px 20px 60px;
+            min-height: 100vh;
+        }
+
+        .dashboard { max-width: 1400px; margin: 0 auto; }
+
+        .icon-svg {
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            flex-shrink: 0;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 28px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header-title h1 {
+            font-family: var(--font-mono);
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--accent);
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-title h1 span {
+            color: var(--muted);
+            font-weight: 400;
+        }
+
+        .header-title p {
+            font-size: 0.8rem;
+            color: var(--muted);
+            margin-top: 4px;
+            font-family: var(--font-mono);
+        }
+
+        .header-actions { display:flex; gap:10px; flex-wrap:wrap; }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            transition: box-shadow 0.2s;
+        }
+        .card:hover { box-shadow: var(--shadow-hover); }
+
+        .card-title {
+            font-size: 0.7rem;
+            font-family: var(--font-mono);
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-title .icon-svg {
+            width: 16px;
+            height: 16px;
+            stroke: var(--muted);
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .kpi-item {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px;
+            box-shadow: var(--shadow);
+            transition: border-color 0.2s;
+        }
+
+        .kpi-item:hover { border-color: var(--muted); }
+
+        .kpi-value {
+            font-family: var(--font-mono);
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent);
+            line-height: 1;
+        }
+
+        .kpi-label {
+            font-size: 0.7rem;
+            color: var(--muted);
+            margin-top: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .progress-wrap { margin: 16px 0 8px; }
+
+        .progress-bar-bg {
+            background: var(--border);
+            border-radius: 99px;
+            height: 8px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            background: var(--accent);
+            width: 0%;
+            height: 100%;
+            border-radius: 99px;
+            transition: width 0.6s cubic-bezier(.4,0,.2,1);
+        }
+
+        .progress-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.78rem;
+            color: var(--muted);
+            margin-top: 8px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 9px 18px;
+            border-radius: 99px;
+            border: none;
+            font-family: var(--font-body);
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+        .btn .icon-svg { width: 18px; height: 18px; }
+        .btn:active { transform: scale(0.97); }
+
+        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-primary:hover { background: #2a3a4e; transform: translateY(-1px); box-shadow: var(--shadow-hover); }
+
+        .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text-secondary); }
+        .btn-ghost:hover { background: var(--bg-hover); }
+
+        .btn-danger { background: var(--danger); color: #fff; }
+        .btn-danger:hover { background: #b04e5f; }
+
+        .btn-success { background: var(--success); color: #fff; }
+        .btn-success:hover { background: #247a5e; }
+
+        .btn-sm { padding: 5px 12px; font-size: 0.78rem; }
+        .btn-icon { padding: 7px; border-radius: 8px; }
+
+        .form-group { display:flex; flex-direction:column; gap:6px; }
+
+        .form-label {
+            font-size: 0.7rem;
+            font-family: var(--font-mono);
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        input, select, textarea {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            padding: 10px 14px;
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            font-family: var(--font-body);
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.15s;
+        }
+
+        input:focus, select:focus { border-color: var(--border-focus); box-shadow: 0 0 0 3px rgba(30,43,60,0.06); }
+
+        .form-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: flex-end;
+        }
+
+        .form-row .form-group { flex: 1; min-width: 120px; }
+
+        .timer-block {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            align-items: center;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow);
+        }
+
+        .timer-display {
+            font-family: var(--font-mono);
+            font-size: 2.8rem;
+            font-weight: 700;
+            color: var(--accent);
+            letter-spacing: 4px;
+            min-width: 200px;
+        }
+
+        .timer-display.running {
+            animation: pulse-glow 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .table-wrap { overflow-x: auto; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        th {
+            text-align: left;
+            padding: 10px 12px;
+            background: var(--bg);
+            color: var(--muted);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: middle;
+        }
+
+        tr:hover td { background: var(--bg-hover); }
+
+        .calendar {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            margin-top: 12px;
+        }
+
+        .cal-header {
+            text-align: center;
+            font-size: 0.65rem;
+            font-family: var(--font-mono);
+            color: var(--muted);
+            padding: 6px 0;
+        }
+
+        .cal-day {
+            background: var(--bg);
+            border-radius: 10px;
+            padding: 8px 4px;
+            text-align: center;
+            font-size: 0.78rem;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            transition: all 0.15s;
+            min-height: 58px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .cal-day:hover { border-color: var(--muted); background: var(--bg-hover); }
+        .cal-day.today { border-color: var(--accent); background: var(--accent-light); }
+        .cal-day.has-study { background: var(--accent-light); }
+
+        .cal-day-num { font-weight: 700; font-family: var(--font-mono); }
+
+        .cal-dots { display:flex; flex-wrap:wrap; justify-content:center; gap:2px; }
+
+        .color-dot {
+            display: inline-block;
+            width: 7px; height: 7px;
+            border-radius: 50%;
+        }
+
+        .cal-time { font-size: 9px; color: var(--muted); font-family: var(--font-mono); }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            z-index: 999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s;
+        }
+
+        .modal-overlay.open { opacity:1; pointer-events:all; }
+
+        .modal {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 28px;
+            width: 100%;
+            max-width: 480px;
+            box-shadow: var(--shadow-hover);
+            transform: translateY(20px);
+            transition: transform 0.25s;
+        }
+
+        .modal-overlay.open .modal { transform: translateY(0); }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-family: var(--font-mono);
+            font-size: 1rem;
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .modal-title .icon-svg {
+            width: 20px;
+            height: 20px;
+            stroke: var(--accent);
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--muted);
+            font-size: 1.4rem;
+            cursor: pointer;
+            line-height:1;
+            padding: 4px;
+        }
+
+        .modal-close:hover { color: var(--text); }
+
+        .chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 99px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+        }
+
+        .chip-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+
+        .materias-list { display:flex; flex-direction:column; gap:8px; }
+
+        .materia-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            background: var(--bg-input);
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+        }
+
+        .materia-color-pick {
+            width: 28px; height: 28px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            padding: 2px;
+            background: none;
+        }
+
+        .section { margin-bottom: 24px; }
+
+        .two-col {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 20px;
+        }
+
+        .three-col {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 20px;
+        }
+
+        .filters-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: flex-end;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow);
+        }
+
+        .filters-bar .form-group { flex: 1; min-width: 130px; }
+
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 12px 18px;
+            font-size: 0.85rem;
+            z-index: 9999;
+            transform: translateY(80px);
+            opacity: 0;
+            transition: all 0.25s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: var(--shadow-hover);
+        }
+
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast.success { border-left: 3px solid var(--success); }
+        .toast.error { border-left: 3px solid var(--danger); }
+
+        .meta-block {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow);
+        }
+
+        .meta-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--muted);
+            font-size: 0.85rem;
+        }
+
+        .empty-state .icon-svg {
+            width: 40px;
+            height: 40px;
+            stroke: var(--muted);
+            margin-bottom: 8px;
+        }
+
+        @media (max-width: 600px) {
+            .kpi-value { font-size: 1.3rem; }
+            .timer-display { font-size: 2rem; letter-spacing: 2px; }
+            .header-title h1 { font-size: 1.1rem; }
+            body { padding: 16px 12px; }
+            .card { padding: 16px; }
+            .two-col { grid-template-columns: 1fr; }
+            .three-col { grid-template-columns: 1fr; }
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+
+    <div class="header">
+        <div class="header-title">
+            <h1>
+                <svg class="icon-svg" width="28" height="28" viewBox="0 0 24 24" stroke="var(--accent)">
+                    <path d="M4 6h16"/>
+                    <path d="M4 12h16"/>
+                    <path d="M4 18h10"/>
+                    <rect x="2" y="3" width="20" height="18" rx="2"/>
+                </svg>
+                FALCON <span>| RELATÓRIO</span>
+            </h1>
+            <p>DASHBOARD DE HORÁRIOS</p>
+        </div>
+        <div class="header-actions">
+            <button class="btn btn-success btn-sm" id="exportarBtn">
+                <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Exportar CSV
+            </button>
+            <button class="btn btn-ghost btn-sm" id="abrirMateriasBtn">
+                <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 1v4"/><path d="M12 19v4"/><path d="M4.22 4.22l2.83 2.83"/><path d="M16.95 16.95l2.83 2.83"/><path d="M1 12h4"/><path d="M19 12h4"/><path d="M4.22 19.78l2.83-2.83"/><path d="M16.95 7.05l2.83-2.83"/></svg>
+                Matérias
+            </button>
+            <button class="btn btn-danger btn-sm" id="resetBtn">
+                <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                Reset
+            </button>
+        </div>
+    </div>
+
+    <!-- TIMER -->
+    <div class="timer-block section">
+        <div>
+            <div class="form-label" style="margin-bottom:6px;">matéria</div>
+            <select id="cronometroMateriaSelect" style="min-width:200px;"></select>
+        </div>
+        <div class="timer-display" id="timerDisplay">00:00:00</div>
+        <button class="btn btn-primary" id="startCronometroBtn">
+            <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Iniciar
+        </button>
+        <button class="btn btn-ghost" id="stopCronometroBtn">
+            <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+            Encerrar
+        </button>
+    </div>
+
+    <!-- REGISTRO MANUAL -->
+    <div class="card section">
+        <div class="card-title">
+            <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            Registro Manual
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Data</label>
+                <input type="date" id="manualData">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Matéria</label>
+                <select id="manualMateria"></select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Início</label>
+                <input type="text" id="manualInicio" placeholder="08:00:00" value="08:00:00">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Fim</label>
+                <input type="text" id="manualFim" placeholder="10:30:00" value="10:30:00">
+            </div>
+            <div>
+                <button class="btn btn-primary" id="btnRegistroManual" style="margin-top:22px;">
+                    <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                    Registrar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="kpi-grid section" id="kpiGrid"></div>
+
+    <!-- META SEMANAL -->
+    <div class="meta-block section">
+        <div class="meta-header">
+            <span class="card-title" style="margin:0;">
+                <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                Meta Semanal
+            </span>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <input type="text" id="metaSemanalInput" placeholder="40:00:00" value="40:00:00" style="width:120px;">
+                <button class="btn btn-ghost btn-sm" id="setMetaBtn">Definir</button>
+            </div>
+        </div>
+        <div class="progress-wrap">
+            <div class="progress-bar-bg"><div class="progress-fill" id="metaProgressFill"></div></div>
+            <div class="progress-labels">
+                <span id="metaHorasText">0 / 40:00:00</span>
+                <span id="metaPercentText" style="color:var(--accent);">0%</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- FILTROS -->
+    <div class="filters-bar section">
+        <div class="form-group">
+            <label class="form-label">Data início</label>
+            <input type="date" id="filterDataInicio">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Data fim</label>
+            <input type="date" id="filterDataFim">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Matéria</label>
+            <select id="filterMateria"></select>
+        </div>
+        <div style="display:flex;gap:8px;">
+            <button class="btn btn-primary btn-sm" id="aplicarFiltrosBtn">
+                <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><polygon points="22 3 2 3 10 13 10 21 14 18 14 13 22 3"/></svg>
+                Filtrar
+            </button>
+            <button class="btn btn-ghost btn-sm" id="limparFiltrosBtn">Limpar</button>
+        </div>
+    </div>
+
+    <!-- GRÁFICOS -->
+    <div class="two-col section" style="grid-template-columns: repeat(auto-fit, minmax(300px,1fr));">
+        <div class="card"><canvas id="barChartSemanal"></canvas></div>
+        <div class="card"><canvas id="lineChartMensal"></canvas></div>
+        <div class="card" style="max-height:380px;display:flex;align-items:center;justify-content:center;">
+            <canvas id="pieChartMaterias" style="max-height:320px;"></canvas>
+        </div>
+    </div>
+
+    <!-- RANKING E NEGLIGENCIADAS -->
+    <div class="two-col section">
+        <div class="card">
+            <div class="card-title">
+                <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><path d="M2 20L6 12 10 17 14 8 18 14 22 4"/><polyline points="2 20 6 12 10 17 14 8 18 14 22 4"/></svg>
+                Ranking de Matérias
+            </div>
+            <div id="rankingTable"><div class="empty-state"><svg class="icon-svg" width="40" height="40" viewBox="0 0 24 24"><path d="M2 20L6 12 10 17 14 8 18 14 22 4"/><polyline points="2 20 6 12 10 17 14 8 18 14 22 4"/></svg><br>Sem dados ainda</div></div>
+        </div>
+        <div class="card">
+            <div class="card-title">
+                <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                Matérias Negligenciadas
+            </div>
+            <div id="neglectedTable"><div class="empty-state"><svg class="icon-svg" width="40" height="40" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><br>Sem dados ainda</div></div>
+        </div>
+    </div>
+
+    <!-- CALENDÁRIO -->
+    <div class="card section">
+        <div class="card-title">
+            <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            Calendário de Estudos
+        </div>
+        <div id="calendarContainer"></div>
+    </div>
+
+    <!-- DETALHE DO DIA -->
+    <div class="card section" id="dailyDetailPanel">
+        <div class="card-title">
+            <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            Detalhe do Dia
+        </div>
+        <p style="color:var(--muted);font-size:0.85rem;">Clique em um dia para visualizar as sessões.</p>
+    </div>
+
+    <!-- HISTÓRICO -->
+    <div class="card section">
+        <div class="card-title">
+            <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/><rect x="2" y="3" width="20" height="18" rx="2"/></svg>
+            Histórico Completo
+        </div>
+        <div class="table-wrap">
+            <table id="historicoTable">
+                <thead><tr><th>Data</th><th>Matéria</th><th>Início</th><th>Fim</th><th>Tempo</th><th>Ações</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- RELATÓRIOS -->
+    <div class="three-col section">
+        <div class="card">
+            <div class="card-title">
+                <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                Relatório Diário
+            </div>
+            <div id="relatorioDiario"></div>
+        </div>
+        <div class="card">
+            <div class="card-title">
+                <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/><rect x="2" y="3" width="20" height="18" rx="2"/></svg>
+                Relatório Semanal
+            </div>
+            <div id="relatorioSemanal"></div>
+        </div>
+        <div class="card">
+            <div class="card-title">
+                <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                Relatório Mensal
+            </div>
+            <div id="relatorioMensal"></div>
+        </div>
+    </div>
+
+</div>
+
+<!-- MODAL EDITAR -->
+<div class="modal-overlay" id="modalEditarSessao">
+    <div class="modal">
+        <div class="modal-header">
+            <span class="modal-title">
+                <svg class="icon-svg" width="20" height="20" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                Editar Sessão
+            </span>
+            <button class="modal-close" id="fecharModalEditarBtn">×</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px;">
+            <div class="form-group">
+                <label class="form-label">Data</label>
+                <input type="date" id="editData">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Matéria</label>
+                <select id="editMateria"></select>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Início</label>
+                    <input type="text" id="editInicio" placeholder="08:00:00">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Fim</label>
+                    <input type="text" id="editFim" placeholder="10:00:00">
+                </div>
+            </div>
+            <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px;">
+                <button class="btn btn-ghost" id="cancelarEdicaoBtn">Cancelar</button>
+                <button class="btn btn-primary" id="salvarEdicaoBtn">
+                    <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                    Salvar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL MATÉRIAS -->
+<div class="modal-overlay" id="modalMaterias">
+    <div class="modal" style="max-width:520px;">
+        <div class="modal-header">
+            <span class="modal-title">
+                <svg class="icon-svg" width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 1v4"/><path d="M12 19v4"/><path d="M4.22 4.22l2.83 2.83"/><path d="M16.95 16.95l2.83 2.83"/><path d="M1 12h4"/><path d="M19 12h4"/><path d="M4.22 19.78l2.83-2.83"/><path d="M16.95 7.05l2.83-2.83"/></svg>
+                Gerenciar Matérias
+            </span>
+            <button class="modal-close" id="fecharModalMateriasBtn">×</button>
+        </div>
+        <div id="materiasListContainer" class="materias-list" style="margin-bottom:16px;max-height:320px;overflow-y:auto;"></div>
+        <div class="form-row" style="align-items:center;">
+            <div class="form-group" style="flex:2;">
+                <label class="form-label">Nova matéria</label>
+                <input type="text" id="novaMateriaInput" placeholder="Ex: Direito Penal">
+            </div>
+            <div class="form-group" style="flex:0 0 auto;">
+                <label class="form-label">Cor</label>
+                <input type="color" id="novaMateriaCor" value="#1e2b3c" style="height:40px;width:50px;border-radius:8px;cursor:pointer;">
+            </div>
+            <div>
+                <button class="btn btn-primary btn-sm" id="adicionarMateriaBtn" style="margin-top:22px;">
+                    <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                    Adicionar
+                </button>
+            </div>
+        </div>
+        <div style="margin-top:16px;text-align:right;">
+            <button class="btn btn-ghost" id="fecharMateriasModalBtn">Fechar</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+    const SUPABASE_URL = 'https://jcoykkvpdxatztioqgkg.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impjb3lra3ZwZHhhdHp0aW9xZ2tnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk4MjE0NDksImV4cCI6MjA5NTM5NzQ0OX0.R2x-A77RUTiMVo7HxD9r4Hj1aTAJ-YdsD3uFaaduY3Q';
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    
+    console.log("✅ Supabase client inicializado");
+
+    let materias = [];
+    let sessoes = [];
+    let metaSemanalSegundos = 40 * 3600;
+    let cronometroInterval = null;
+    let cronometroInicioTimestamp = null;
+    let materiaCronometroAtual = null;
+    let sessaoEditandoId = null;
+    let filtroAtivo = false;
+
+    let barChart, lineChart, pieChart;
+
+    function segundosParaHMS(seg) {
+        if (isNaN(seg) || seg < 0) seg = 0;
+        let h = Math.floor(seg / 3600);
+        let m = Math.floor((seg % 3600) / 60);
+        let s = seg % 60;
+        return `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+    }
+
+    function timeStringToSeconds(t) {
+        let p = t.split(':');
+        if(p.length < 2) return 0;
+        if(p.length === 2) p.push('0');
+        return (+p[0])*3600 + (+p[1])*60 + (+p[2]);
+    }
+
+    function getTodayString() { return new Date().toISOString().slice(0,10); }
+
+    function toast(msg, tipo = 'success') {
+        let el = document.getElementById('toast');
+        el.textContent = (tipo === 'success' ? '✓ ' : '✕ ') + msg;
+        el.className = `toast ${tipo} show`;
+        setTimeout(() => el.className = 'toast', 2800);
+    }
+
+    // SUPABASE OPERATIONS
+    async function carregarMaterias() {
+        console.log("🔄 Carregando matérias...");
+        const { data, error } = await supabaseClient.from('materias').select('*');
+        if (error) {
+            console.error('❌ Erro ao carregar matérias:', error);
+            toast("Erro ao carregar matérias", 'error');
+            return;
+        }
+        materias = data || [];
+        console.log(`✅ ${materias.length} matérias carregadas`);
+        renderizarMateriasSelects();
+        renderizarListaMaterias();
+    }
+
+    async function carregarEstudos() {
+        console.log("🔄 Carregando estudos...");
+        const { data, error } = await supabaseClient.from('estudos').select('*');
+        if (error) {
+            console.error('❌ Erro ao carregar estudos:', error);
+            toast("Erro ao carregar estudos", 'error');
+            return;
+        }
+        sessoes = data || [];
+        console.log(`✅ ${sessoes.length} sessões carregadas`);
+        renderizarTudo();
+    }
+
+    async function adicionarEstudo(materiaNome, dataStr, inicioStr, fimStr, duracaoSeg, tipo) {
+        if(duracaoSeg <= 0) { toast("A hora final deve ser maior que a inicial", 'error'); return false; }
+        
+        const duracaoSegInt = parseInt(duracaoSeg, 10);
+        const novoEstudo = {
+            data: dataStr,
+            materia: materiaNome,
+            tempo_segundos: duracaoSegInt,
+            tipo: tipo,
+            horaInicio: inicioStr,
+            horaFim: fimStr
+        };
+        
+        console.log("📤 Enviando para Supabase:", JSON.stringify(novoEstudo, null, 2));
+        const { data, error } = await supabaseClient.from('estudos').insert([novoEstudo]).select();
+        
+        if (error) {
+            console.error('❌ Erro ao inserir estudo:', error);
+            toast(`Erro ao registrar: ${error.message}`, 'error');
+            return false;
+        }
+        
+        toast("Sessão registrada!");
+        await carregarEstudos();
+        return true;
+    }
+
+    async function excluirEstudo(id) {
+        if(!confirm("Excluir esta sessão?")) return;
+        
+        const { error } = await supabaseClient.from('estudos').delete().eq('id', id);
+        if (error) {
+            console.error('❌ Erro ao excluir estudo:', error);
+            toast("Erro ao excluir sessão", 'error');
+            return;
+        }
+        toast("Sessão excluída");
+        await carregarEstudos();
+    }
+
+    async function atualizarEstudo(id, dataStr, materiaNome, inicioStr, fimStr, duracaoSeg) {
+        const duracaoSegInt = parseInt(duracaoSeg, 10);
+        const estudoAtualizado = {
+            data: dataStr,
+            materia: materiaNome,
+            tempo_segundos: duracaoSegInt,
+            horaInicio: inicioStr,
+            horaFim: fimStr
+        };
+        
+        const { error } = await supabaseClient.from('estudos').update(estudoAtualizado).eq('id', id);
+        if (error) {
+            console.error('❌ Erro ao atualizar estudo:', error);
+            toast("Erro ao atualizar sessão", 'error');
+            return false;
+        }
+        toast("Sessão atualizada!");
+        await carregarEstudos();
+        return true;
+    }
+
+    async function adicionarMateria() {
+        let nome = document.getElementById('novaMateriaInput').value.trim();
+        let cor = document.getElementById('novaMateriaCor').value;
+        if(!nome) { toast("Digite o nome da matéria", 'error'); return; }
+        
+        const { error } = await supabaseClient.from('materias').insert([{ nome, cor }]);
+        if (error) {
+            console.error('❌ Erro ao adicionar matéria:', error);
+            toast("Erro ao adicionar matéria", 'error');
+            return;
+        }
+        await carregarMaterias();
+        document.getElementById('novaMateriaInput').value = '';
+        toast("Matéria adicionada!");
+    }
+
+    async function removerMateria(id) {
+        const materia = materias.find(m => m.id === id);
+        if(sessoes.some(s => s.materia === materia?.nome)) {
+            if(!confirm(`Existem sessões registradas para "${materia?.nome}". Remover mesmo assim?`)) return;
+        }
+        const { error } = await supabaseClient.from('materias').delete().eq('id', id);
+        if (error) {
+            console.error('❌ Erro ao remover matéria:', error);
+            toast("Erro ao remover matéria", 'error');
+            return;
+        }
+        await carregarMaterias();
+        await carregarEstudos();
+        toast("Matéria removida");
+    }
+
+    async function atualizarCorMateria(id, novaCor) {
+        const { error } = await supabaseClient.from('materias').update({ cor: novaCor }).eq('id', id);
+        if (error) {
+            console.error('❌ Erro ao atualizar cor:', error);
+            return;
+        }
+        await carregarMaterias();
+        renderizarTudo();
+    }
+
+    window.atualizarCorMateria = atualizarCorMateria;
+    window.removerMateria = removerMateria;
+    window.excluirSessao = excluirEstudo;
+
+    function renderizarSelect(elId, valorAtual = '') {
+        let el = document.getElementById(elId);
+        if(!el) return;
+        el.innerHTML = `<option value="">Selecione</option>` + materias.map(m => `<option value="${m.nome}" ${m.nome===valorAtual?'selected':''}>${m.nome}</option>`).join('');
+    }
+
+    function renderizarMateriasSelects() {
+        renderizarSelect('manualMateria');
+        renderizarSelect('cronometroMateriaSelect');
+        renderizarSelect('editMateria');
+        let filterOpts = `<option value="">Todas</option>` + materias.map(m=>`<option value="${m.nome}">${m.nome}</option>`).join('');
+        document.getElementById('filterMateria').innerHTML = filterOpts;
+        document.getElementById('manualData').value = getTodayString();
+    }
+
+    function renderizarListaMaterias() {
+        let container = document.getElementById('materiasListContainer');
+        if(materias.length === 0) { 
+            container.innerHTML = '<div class="empty-state" style="padding:20px;">Nenhuma matéria cadastrada</div>'; 
+            return; 
+        }
+        container.innerHTML = materias.map(m => `
+            <div class="materia-row">
+                <input type="color" class="materia-color-pick" value="${m.cor}" onchange="atualizarCorMateria('${m.id}', this.value)">
+                <span style="flex:1; font-size:0.9rem;">${m.nome}</span>
+                <button class="btn btn-danger btn-sm btn-icon" onclick="removerMateria('${m.id}')">
+                    <svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+        `).join('');
+    }
+
+    function getSessoesFiltradas() {
+        let inicio = document.getElementById('filterDataInicio').value;
+        let fim = document.getElementById('filterDataFim').value;
+        let materiaNome = document.getElementById('filterMateria').value;
+        return sessoes.filter(s => {
+            if(inicio && s.data < inicio) return false;
+            if(fim && s.data > fim) return false;
+            if(materiaNome && s.materia !== materiaNome) return false;
+            return true;
+        });
+    }
+
+    function atualizarKPIs() {
+        let sf = getSessoesFiltradas();
+        let totalGeral = sf.reduce((a,b) => a+b.tempo_segundos, 0);
+
+        let hojeStr = getTodayString();
+        let hoje = sessoes.filter(s => s.data === hojeStr).reduce((a,b) => a+b.tempo_segundos, 0);
+
+        let agora = new Date();
+        let inicioSem = new Date(agora); 
+        inicioSem.setDate(agora.getDate()-agora.getDay()); 
+        inicioSem.setHours(0,0,0,0);
+        let fimSem = new Date(inicioSem); 
+        fimSem.setDate(inicioSem.getDate()+6);
+        let semana = sessoes.filter(s => { 
+            let d = new Date(s.data+'T12:00:00'); 
+            return d>=inicioSem && d<=fimSem; 
+        }).reduce((a,b) => a+b.tempo_segundos, 0);
+
+        let inicioMes = new Date(agora.getFullYear(), agora.getMonth(), 1);
+        let fimMes = new Date(agora.getFullYear(), agora.getMonth()+1, 0);
+        let mes = sessoes.filter(s => { 
+            let d=new Date(s.data+'T12:00:00'); 
+            return d>=inicioMes && d<=fimMes; 
+        }).reduce((a,b) => a+b.tempo_segundos, 0);
+
+        let prog = metaSemanalSegundos > 0 ? Math.min(100, (semana/metaSemanalSegundos)*100) : 0;
+
+        document.getElementById('kpiGrid').innerHTML = `
+            <div class="kpi-item"><div class="kpi-value">${segundosParaHMS(totalGeral)}</div><div class="kpi-label">Total${filtroAtivo?' (filtrado)':' Geral'}</div></div>
+            <div class="kpi-item"><div class="kpi-value">${segundosParaHMS(hoje)}</div><div class="kpi-label">Hoje</div></div>
+            <div class="kpi-item"><div class="kpi-value">${segundosParaHMS(semana)}</div><div class="kpi-label">Semana Atual</div></div>
+            <div class="kpi-item"><div class="kpi-value">${segundosParaHMS(mes)}</div><div class="kpi-label">Mês Atual</div></div>
+            <div class="kpi-item"><div class="kpi-value">${Math.round(prog)}%</div><div class="kpi-label">Meta Semanal</div></div>
+            <div class="kpi-item"><div class="kpi-value">${sf.length}</div><div class="kpi-label">Sessões${filtroAtivo?' Filtradas':''}</div></div>
+        `;
+
+        document.getElementById('metaProgressFill').style.width = `${prog}%`;
+        document.getElementById('metaPercentText').textContent = `${Math.round(prog)}%`;
+        document.getElementById('metaHorasText').textContent = `${segundosParaHMS(semana)} / ${segundosParaHMS(metaSemanalSegundos)}`;
+    }
+
+    function renderizarHistorico() {
+        let sf = getSessoesFiltradas();
+        let tbody = document.querySelector('#historicoTable tbody');
+        tbody.innerHTML = '';
+        let ordenadas = [...sf].sort((a,b) => b.data.localeCompare(a.data));
+        
+        if(ordenadas.length === 0) {
+            let row = tbody.insertRow();
+            let td = row.insertCell(0); 
+            td.colSpan = 6;
+            td.innerHTML = '<div class="empty-state"><svg class="icon-svg" width="40" height="40" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/><rect x="2" y="3" width="20" height="18" rx="2"/></svg><br>Nenhuma sessão registrada</div>';
+            return;
+        }
+        
+        for(let s of ordenadas) {
+            let mat = materias.find(m => m.nome === s.materia);
+            let row = tbody.insertRow();
+            row.insertCell(0).textContent = s.data;
+            let tdMat = row.insertCell(1);
+            tdMat.innerHTML = `<span class="chip"><span class="chip-dot" style="background:${mat?.cor||'#888'}"></span>${s.materia}</span>`;
+            row.insertCell(2).textContent = s.horaInicio || '--:--:--';
+            row.insertCell(3).textContent = s.horaFim || '--:--:--';
+            row.insertCell(4).innerHTML = `<span style="font-family:var(--font-mono);font-size:0.8rem;">${segundosParaHMS(s.tempo_segundos)}</span>`;
+            let acoes = row.insertCell(5);
+            acoes.innerHTML = `
+                <button class="btn btn-ghost btn-sm btn-icon" title="Editar" onclick='editarSessaoById("${s.id}")'>
+                    <svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                </button>
+                <button class="btn btn-danger btn-sm btn-icon" title="Excluir" onclick='excluirSessao("${s.id}")' style="margin-left:4px;">
+                    <svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            `;
+        }
+    }
+
+    function renderizarRanking() {
+        let sf = getSessoesFiltradas();
+        let map = new Map();
+        for(let s of sf) map.set(s.materia, (map.get(s.materia)||0)+s.tempo_segundos);
+        let ranking = Array.from(map.entries())
+            .map(([nome,seg]) => ({ mat: materias.find(m=>m.nome===nome), seg }))
+            .filter(r => r.mat)
+            .sort((a,b) => b.seg-a.seg);
+            
+        if(ranking.length === 0) { 
+            document.getElementById('rankingTable').innerHTML='<div class="empty-state"><svg class="icon-svg" width="40" height="40" viewBox="0 0 24 24"><path d="M2 20L6 12 10 17 14 8 18 14 22 4"/><polyline points="2 20 6 12 10 17 14 8 18 14 22 4"/></svg><br>Sem dados</div>'; 
+            return; 
+        }
+        
+        document.getElementById('rankingTable').innerHTML = `
+            <table><thead><tr><th>#</th><th>Matéria</th><th>Horas</th></tr></thead><tbody>
+            ${ranking.map((r,i) => `<tr><td style="font-family:var(--font-mono);color:var(--muted);">${i+1}</td><td><span class="chip"><span class="chip-dot" style="background:${r.mat.cor}"></span>${r.mat.nome}</span></td><td style="font-family:var(--font-mono);">${segundosParaHMS(r.seg)}</td></tr>`).join('')}
+            </tbody></table>`;
+    }
+
+    function renderizarNegligenciadas() {
+        let hoje = new Date();
+        let ultimoEstudo = new Map();
+        for(let s of sessoes) { 
+            let d=new Date(s.data+'T12:00:00'); 
+            if(!ultimoEstudo.has(s.materia)||d>ultimoEstudo.get(s.materia)) 
+                ultimoEstudo.set(s.materia,d); 
+        }
+        
+        let negl = materias.map(m => {
+            let ult = ultimoEstudo.get(m.nome);
+            let dias = ult ? Math.floor((hoje-ult)/(1000*3600*24)) : 999;
+            return { mat: m, ultimo: ult?.toISOString().slice(0,10)||'Nunca', dias };
+        }).sort((a,b)=>b.dias-a.dias).slice(0,5);
+        
+        document.getElementById('neglectedTable').innerHTML = `
+            <table><thead><tr><th>Matéria</th><th>Último estudo</th><th>Dias</th></tr></thead><tbody>
+            ${negl.map(n => `<tr><td><span class="chip"><span class="chip-dot" style="background:${n.mat.cor}"></span>${n.mat.nome}</span></td><td style="font-family:var(--font-mono);font-size:0.8rem;">${n.ultimo}</td><td style="font-family:var(--font-mono);color:${n.dias>7?'var(--danger)':'var(--success)'};">${n.dias===999?'—':n.dias+'d'}</td></tr>`).join('')}
+            </tbody></table>`;
+    }
+
+    function renderizarCalendario() {
+        let hoje = new Date();
+        let ano = hoje.getFullYear(), mes = hoje.getMonth();
+        let primeiroDia = new Date(ano, mes, 1);
+        let diasNoMes = new Date(ano, mes+1, 0).getDate();
+        let inicioSemana = primeiroDia.getDay();
+        let todayStr = getTodayString();
+
+        let html = '<div class="calendar">';
+        ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].forEach(d => html+=`<div class="cal-header">${d}</div>`);
+        for(let i=0; i<inicioSemana; i++) html+=`<div></div>`;
+        
+        for(let dia=1; dia<=diasNoMes; dia++) {
+            let dataStr = `${ano}-${(mes+1).toString().padStart(2,'0')}-${dia.toString().padStart(2,'0')}`;
+            let sessoesDia = sessoes.filter(s=>s.data===dataStr);
+            let cores = [...new Set(sessoesDia.map(s=>materias.find(m=>m.nome===s.materia)?.cor))].filter(Boolean);
+            let totalSeg = sessoesDia.reduce((a,b)=>a+b.tempo_segundos,0);
+            let isToday = dataStr === todayStr;
+            html += `<div class="cal-day${isToday?' today':''}${sessoesDia.length?' has-study':''}" data-data="${dataStr}">
+                <span class="cal-day-num" style="${isToday?'color:var(--accent);':''}">${dia}</span>
+                <div class="cal-dots">${cores.map(c=>`<span class="color-dot" style="background:${c}"></span>`).join('')}</div>
+                ${totalSeg>0?`<span class="cal-time">${segundosParaHMS(totalSeg)}</span>`:''}
+            </div>`;
+        }
+        html += '</div>';
+        document.getElementById('calendarContainer').innerHTML = html;
+        
+        document.querySelectorAll('.cal-day').forEach(el => {
+            if(el.dataset.data) el.addEventListener('click', ()=>mostrarDetalheDia(el.dataset.data));
+        });
+    }
+
+    function mostrarDetalheDia(dataStr) {
+        let sf = sessoes.filter(s=>s.data===dataStr);
+        let total = sf.reduce((a,b)=>a+b.tempo_segundos,0);
+        let panel = document.getElementById('dailyDetailPanel');
+        
+        if(sf.length === 0) {
+            panel.innerHTML = `<div class="card-title"><svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> ${dataStr}</div><p style="color:var(--muted);font-size:0.85rem;">Nenhuma sessão nesse dia.</p>`;
+            return;
+        }
+        
+        panel.innerHTML = `<div class="card-title"><svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> ${dataStr} &nbsp;·&nbsp; <span style="color:var(--accent);font-family:var(--font-mono);">${segundosParaHMS(total)}</span></div>
+            <div class="table-wrap"><table><thead><tr><th>Matéria</th><th>Início</th><th>Fim</th><th>Tempo</th></tr></thead><tbody>
+            ${sf.map(s => { 
+                let mat=materias.find(m=>m.nome===s.materia); 
+                return `<tr><td><span class="chip"><span class="chip-dot" style="background:${mat?.cor||'#888'}"></span>${s.materia}</span></td>
+                        <td style="font-family:var(--font-mono);">${s.horaInicio||'--'}</td>
+                        <td style="font-family:var(--font-mono);">${s.horaFim||'--'}</td>
+                        <td style="font-family:var(--font-mono);">${segundosParaHMS(s.tempo_segundos)}</td></tr>`; 
+            }).join('')}
+            </tbody></table></div>`;
+    }
+
+    function renderizarRelatorios() {
+        let sf = getSessoesFiltradas();
+
+        let dMap = new Map();
+        sf.forEach(s => dMap.set(s.data, (dMap.get(s.data)||0)+s.tempo_segundos));
+        let dHtml = dMap.size > 0
+            ? `<table><thead><tr><th>Data</th><th>Total</th></tr></thead><tbody>${Array.from(dMap.entries()).sort().reverse().map(([d,t])=>`<tr><td style="font-family:var(--font-mono);">${d}</td><td style="font-family:var(--font-mono);">${segundosParaHMS(t)}</td></tr>`).join('')}</tbody></table>`
+            : '<div class="empty-state" style="padding:20px;">Sem dados</div>';
+        document.getElementById('relatorioDiario').innerHTML = dHtml;
+
+        let semanas = getSessoesPorSemanaMes();
+        let sHtml = semanas.length > 0
+            ? `<table><thead><tr><th>Semana</th><th>Horas</th></tr></thead><tbody>${semanas.reverse().map(([l,t])=>`<tr><td style="font-family:var(--font-mono);font-size:0.8rem;">${l}</td><td style="font-family:var(--font-mono);">${segundosParaHMS(t)}</td></tr>`).join('')}</tbody></table>`
+            : '<div class="empty-state" style="padding:20px;">Sem dados</div>';
+        document.getElementById('relatorioSemanal').innerHTML = sHtml;
+
+        let mMap = new Map();
+        sf.forEach(s => { let k=s.data.slice(0,7); mMap.set(k,(mMap.get(k)||0)+s.tempo_segundos); });
+        let mHtml = mMap.size > 0
+            ? `<table><thead><tr><th>Mês</th><th>Horas</th></tr></thead><tbody>${Array.from(mMap.entries()).sort().reverse().map(([k,v])=>`<tr><td style="font-family:var(--font-mono);">${k}</td><td style="font-family:var(--font-mono);">${segundosParaHMS(v)}</td></tr>`).join('')}</tbody></table>`
+            : '<div class="empty-state" style="padding:20px;">Sem dados</div>';
+        document.getElementById('relatorioMensal').innerHTML = mHtml;
+    }
+
+    function getSessoesPorSemanaMes() {
+        const mapa = new Map();
+        for(let s of sessoes) {
+            const label = formatarSemanaLabel(new Date(s.data + 'T12:00:00'));
+            mapa.set(label, (mapa.get(label)||0) + s.tempo_segundos);
+        }
+        return Array.from(mapa.entries()).sort((a,b) => {
+            const p = l => { const [ma,sp] = l.split(' S'); const [mm,aa] = ma.split('.'); return { ano:+aa, mes:+mm, sem:+sp }; };
+            const pa=p(a[0]), pb=p(b[0]);
+            return pa.ano!==pb.ano ? pa.ano-pb.ano : pa.mes!==pb.mes ? pa.mes-pb.mes : pa.sem-pb.sem;
+        });
+    }
+
+    function formatarSemanaLabel(data) {
+        return `${(data.getMonth()+1).toString().padStart(2,'0')}.${data.getFullYear()} S${getSemanaDoMes(data)}`;
+    }
+
+    function getSemanaDoMes(data) {
+        const primeiroDiaMes = new Date(data.getFullYear(), data.getMonth(), 1);
+        return Math.ceil((data.getDate() + primeiroDiaMes.getDay()) / 7);
+    }
+
+    const chartOpts = { 
+        plugins: { 
+            legend: { labels: { color:'#4a5a6e', font:{size:11} } } 
+        }, 
+        scales: { 
+            x: { ticks:{color:'#8a9bb0'}, grid:{color:'#e2e6ee'} }, 
+            y: { ticks:{color:'#8a9bb0'}, grid:{color:'#e2e6ee'} } 
+        } 
+    };
+
+    function atualizarGraficos() {
+        let hoje = new Date();
+
+        let semanasLabels = [], dadosSem = [];
+        for(let i=5; i>=0; i--) {
+            let ref = new Date(hoje); 
+            ref.setDate(hoje.getDate()-(i*7));
+            semanasLabels.push(formatarSemanaLabel(ref));
+            let ini = new Date(ref); 
+            ini.setDate(ref.getDate()-ref.getDay()); 
+            ini.setHours(0,0,0,0);
+            let fim = new Date(ini); 
+            fim.setDate(ini.getDate()+6);
+            dadosSem.push(sessoes.filter(s=>{ 
+                let d=new Date(s.data+'T12:00:00'); 
+                return d>=ini&&d<=fim; 
+            }).reduce((a,b)=>a+b.tempo_segundos,0)/3600);
+        }
+        if(barChart) barChart.destroy();
+        barChart = new Chart(document.getElementById('barChartSemanal'), { 
+            type:'bar', 
+            data:{ labels:semanasLabels, datasets:[{ label:'Horas', data:dadosSem, backgroundColor:'rgba(30,43,60,0.7)', borderRadius:6 }] }, 
+            options:{...chartOpts, plugins:{...chartOpts.plugins, title:{display:true,text:'Evolução Semanal',color:'#4a5a6e'}}} 
+        });
+
+        let meses = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+        let horasMes = meses.map((_,idx) => sessoes.filter(s=>{ 
+            let d=new Date(s.data+'T12:00:00'); 
+            return d.getMonth()===idx&&d.getFullYear()===hoje.getFullYear(); 
+        }).reduce((a,b)=>a+b.tempo_segundos,0)/3600);
+        if(lineChart) lineChart.destroy();
+        lineChart = new Chart(document.getElementById('lineChartMensal'), { 
+            type:'line', 
+            data:{ labels:meses, datasets:[{ label:'Horas', data:horasMes, borderColor:'#4a5a6e', backgroundColor:'rgba(74,90,110,0.1)', tension:0.4, fill:true, pointBackgroundColor:'#4a5a6e' }] }, 
+            options:{...chartOpts, plugins:{...chartOpts.plugins, title:{display:true,text:'Horas por Mês',color:'#4a5a6e'}}} 
+        });
+
+        let matHoras = materias.map(m => sessoes.filter(s=>s.materia===m.nome).reduce((a,b)=>a+b.tempo_segundos,0)/3600);
+        if(pieChart) pieChart.destroy();
+        pieChart = new Chart(document.getElementById('pieChartMaterias'), { 
+            type:'doughnut', 
+            data:{ labels:materias.map(m=>m.nome), datasets:[{ data:matHoras, backgroundColor:materias.map(m=>m.cor), borderWidth:2, borderColor:'#ffffff' }] }, 
+            options:{ plugins:{ legend:{ position:'bottom', labels:{color:'#4a5a6e',font:{size:11},padding:12} }, title:{display:true,text:'Distribuição por Matéria',color:'#4a5a6e'} } } 
+        });
+    }
+
+    // CRONÔMETRO
+    function iniciarCronometro() {
+        if(cronometroInterval) clearInterval(cronometroInterval);
+        let mat = document.getElementById('cronometroMateriaSelect').value;
+        if(!mat) { toast("Selecione a matéria", 'error'); return; }
+        materiaCronometroAtual = mat;
+        cronometroInicioTimestamp = Date.now();
+        document.getElementById('timerDisplay').classList.add('running');
+        cronometroInterval = setInterval(() => {
+            let seg = Math.floor((Date.now()-cronometroInicioTimestamp)/1000);
+            document.getElementById('timerDisplay').textContent = segundosParaHMS(seg);
+        }, 1000);
+    }
+
+    async function encerrarCronometro() {
+        if(!cronometroInterval) { toast("Nenhum cronômetro ativo", 'error'); return; }
+        clearInterval(cronometroInterval); 
+        cronometroInterval = null;
+        document.getElementById('timerDisplay').classList.remove('running');
+        let fimSeg = Math.floor((Date.now()-cronometroInicioTimestamp)/1000);
+        if(fimSeg <= 0) return;
+        let dataHoje = getTodayString();
+        let inicioStr = new Date(cronometroInicioTimestamp).toLocaleTimeString('pt-BR',{hour12:false});
+        let fimStr = new Date().toLocaleTimeString('pt-BR',{hour12:false});
+        await adicionarEstudo(materiaCronometroAtual, dataHoje, inicioStr, fimStr, fimSeg, 'Cronômetro');
+        document.getElementById('timerDisplay').textContent = '00:00:00';
+    }
+
+    async function registrarManual() {
+        let data = document.getElementById('manualData').value;
+        let materiaNome = document.getElementById('manualMateria').value;
+        let inicio = document.getElementById('manualInicio').value;
+        let fim = document.getElementById('manualFim').value;
+        if(!data || !materiaNome || !inicio || !fim) { 
+            toast("Preencha todos os campos", 'error'); 
+            return; 
+        }
+        let duracao = timeStringToSeconds(fim) - timeStringToSeconds(inicio);
+        await adicionarEstudo(materiaNome, data, inicio, fim, duracao, 'Manual');
+    }
+
+    function abrirModal(id) { document.getElementById(id).classList.add('open'); }
+    function fecharModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function abrirModalMaterias() {
+        renderizarListaMaterias();
+        abrirModal('modalMaterias');
+    }
+
+    function abrirModalEditar(sessao) {
+        sessaoEditandoId = sessao.id;
+        document.getElementById('editData').value = sessao.data;
+        document.getElementById('editInicio').value = sessao.horaInicio || '00:00:00';
+        document.getElementById('editFim').value = sessao.horaFim || '00:00:00';
+        renderizarSelect('editMateria', sessao.materia);
+        abrirModal('modalEditarSessao');
+    }
+
+    window.editarSessaoById = function(id) {
+        let s = sessoes.find(s => s.id === id);
+        if(s) abrirModalEditar(s);
+    };
+
+    async function salvarEdicao() {
+        let sessao = sessoes.find(s => s.id === sessaoEditandoId);
+        if(!sessao) return;
+        
+        let novaData = document.getElementById('editData').value;
+        let novaMateriaNome = document.getElementById('editMateria').value;
+        let novoInicio = document.getElementById('editInicio').value;
+        let novoFim = document.getElementById('editFim').value;
+        let duracao = timeStringToSeconds(novoFim) - timeStringToSeconds(novoInicio);
+        
+        if(duracao <= 0) { toast("Horário inválido", 'error'); return; }
+        
+        await atualizarEstudo(sessao.id, novaData, novaMateriaNome, novoInicio, novoFim, duracao);
+        fecharModal('modalEditarSessao');
+    }
+
+    async function exportarCSV() {
+        const { data: estudosExport, error } = await supabaseClient.from('estudos').select('*').order('data', { ascending: true });
+        if(error || !estudosExport || estudosExport.length === 0) { toast("Nenhum dado para exportar", 'error'); return; }
+        
+        let linhas = ['Data,Materia,Inicio,Fim,Duracao_HH:MM:SS,Duracao_Minutos,Tipo'];
+        estudosExport.forEach(s => {
+            linhas.push(`${s.data},"${s.materia}",${s.horaInicio || ''},${s.horaFim || ''},${segundosParaHMS(s.tempo_segundos)},${Math.round(s.tempo_segundos/60)},${s.tipo || 'N/A'}`);
+        });
+        let blob = new Blob([linhas.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        let a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `estudos_${getTodayString()}.csv`;
+        a.click();
+        toast("CSV exportado!");
+    }
+
+    async function resetDados() {
+        if(!confirm("Resetar TODOS os dados do banco? Esta ação não pode ser desfeita.")) return;
+        
+        await supabaseClient.from('estudos').delete().neq('id', '');
+        await supabaseClient.from('materias').delete().neq('id', '');
+        
+        const materiasPadrao = [
+            { nome: "Português", cor: "#3b82f6" },
+            { nome: "RLM", cor: "#8b5cf6" },
+            { nome: "Informática", cor: "#10b981" },
+            { nome: "Dir. Constitucional", cor: "#f59e0b" },
+            { nome: "Dir. Administrativo", cor: "#ef4444" },
+            { nome: "Direitos Humanos", cor: "#ec489a" }
+        ];
+        await supabaseClient.from('materias').insert(materiasPadrao);
+        
+        metaSemanalSegundos = 40*3600;
+        document.getElementById('metaSemanalInput').value = '40:00:00';
+        
+        await carregarMaterias();
+        await carregarEstudos();
+        toast("Dados resetados");
+    }
+
+    async function renderizarTudo() {
+        atualizarKPIs();
+        renderizarHistorico();
+        renderizarRanking();
+        renderizarNegligenciadas();
+        renderizarCalendario();
+        renderizarRelatorios();
+        atualizarGraficos();
+    }
+
+    // EVENT LISTENERS
+    document.getElementById('btnRegistroManual').onclick = registrarManual;
+    document.getElementById('startCronometroBtn').onclick = iniciarCronometro;
+    document.getElementById('stopCronometroBtn').onclick = encerrarCronometro;
+    document.getElementById('exportarBtn').onclick = exportarCSV;
+    document.getElementById('abrirMateriasBtn').onclick = abrirModalMaterias;
+    document.getElementById('resetBtn').onclick = resetDados;
+    document.getElementById('adicionarMateriaBtn').onclick = adicionarMateria;
+    document.getElementById('salvarEdicaoBtn').onclick = salvarEdicao;
+    document.getElementById('fecharModalEditarBtn').onclick = () => fecharModal('modalEditarSessao');
+    document.getElementById('cancelarEdicaoBtn').onclick = () => fecharModal('modalEditarSessao');
+    document.getElementById('fecharModalMateriasBtn').onclick = () => fecharModal('modalMaterias');
+    document.getElementById('fecharMateriasModalBtn').onclick = () => fecharModal('modalMaterias');
+
+    document.getElementById('setMetaBtn').onclick = () => {
+        let val = document.getElementById('metaSemanalInput').value;
+        let seg = timeStringToSeconds(val);
+        if(isNaN(seg) || seg <= 0) { toast("Formato HH:MM:SS", 'error'); return; }
+        metaSemanalSegundos = seg;
+        atualizarKPIs();
+        toast("Meta definida!");
+    };
+
+    document.getElementById('aplicarFiltrosBtn').onclick = () => {
+        filtroAtivo = !!(document.getElementById('filterDataInicio').value || document.getElementById('filterDataFim').value || document.getElementById('filterMateria').value);
+        renderizarTudo();
+    };
+
+    document.getElementById('limparFiltrosBtn').onclick = () => {
+        document.getElementById('filterDataInicio').value = '';
+        document.getElementById('filterDataFim').value = '';
+        document.getElementById('filterMateria').value = '';
+        filtroAtivo = false;
+        renderizarTudo();
+    };
+
+    document.querySelectorAll('.modal-overlay').forEach(el => {
+        el.addEventListener('click', e => { if(e.target === el) el.classList.remove('open'); });
+    });
+
+    // INIT
+    console.log("🚀 Inicializando aplicação...");
+    carregarMaterias().then(() => {
+        carregarEstudos();
+    });
+</script>
+</body>
+</html>

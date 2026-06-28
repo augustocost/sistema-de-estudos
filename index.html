@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Falcon | Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-body: #f4f6fa;
+            --bg-card: #ffffff;
+            --bg-sidebar: #ffffff;
+            --text-primary: #1a1a1a;
+            --text-secondary: #4a4a4a;
+            --text-muted: #888888;
+            --border-light: #e6e8ec;
+            --accent: #222222;
+            --accent-soft: #f0f0f0;
+            --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.04);
+            --shadow-hover: 0 12px 32px rgba(0, 0, 0, 0.06);
+            --radius-lg: 20px;
+            --radius-md: 14px;
+            --transition: 0.2s ease;
+        }
+
+        body {
+            background: var(--bg-body);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: var(--text-primary);
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* ===== SIDEBAR ===== */
+        .sidebar {
+            width: 240px;
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border-light);
+            padding: 28px 18px;
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100vh;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            box-shadow: var(--shadow-sm);
+            z-index: 10;
+        }
+
+        .logo {
+            margin-bottom: 36px;
+            padding-bottom: 24px;
+            border-bottom: 1px solid var(--border-light);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            background: var(--accent);
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.2rem;
+            letter-spacing: -0.5px;
+        }
+
+        .logo-text h1 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            color: var(--text-primary);
+            line-height: 1.2;
+        }
+
+        .logo-text span {
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+        }
+
+        .nav-menu {
+            list-style: none;
+            flex: 1;
+        }
+
+        .nav-item {
+            margin-bottom: 2px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 16px;
+            border-radius: var(--radius-md);
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.95rem;
+            transition: all var(--transition);
+            cursor: pointer;
+        }
+
+        .nav-link:hover {
+            background: var(--accent-soft);
+            color: var(--text-primary);
+        }
+
+        .nav-link.active {
+            background: var(--accent);
+            color: white;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        }
+
+        .nav-link.active .nav-icon {
+            color: white;
+        }
+
+        .nav-icon {
+            width: 22px;
+            height: 22px;
+            flex-shrink: 0;
+            color: var(--text-muted);
+            transition: color var(--transition);
+        }
+
+        .nav-link:hover .nav-icon {
+            color: var(--text-primary);
+        }
+
+        .nav-link.active .nav-icon {
+            color: white;
+        }
+
+        .nav-label {
+            flex: 1;
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-light);
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #2e9a6e;
+            display: inline-block;
+            animation: pulse 2.2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.9); }
+        }
+
+        /* ===== MAIN ===== */
+        .main-content {
+            flex: 1;
+            margin-left: 240px;
+            padding: 28px 32px 32px 32px;
+            min-height: 100vh;
+        }
+
+        .top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 28px;
+        }
+
+        .page-title {
+            font-weight: 600;
+            font-size: 1.5rem;
+            letter-spacing: -0.4px;
+            color: var(--text-primary);
+        }
+
+        .page-title small {
+            font-weight: 400;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-left: 12px;
+        }
+
+        .iframe-container {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+            border: 1px solid var(--border-light);
+            transition: box-shadow var(--transition);
+            height: calc(100vh - 140px);
+        }
+
+        .iframe-container:hover {
+            box-shadow: var(--shadow-hover);
+        }
+
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: white;
+            display: block;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 72px;
+                padding: 20px 10px;
+            }
+
+            .logo-text,
+            .nav-label,
+            .sidebar-footer span:not(.status-dot) {
+                display: none;
+            }
+
+            .logo {
+                justify-content: center;
+                padding-bottom: 20px;
+                margin-bottom: 20px;
+            }
+
+            .logo-icon {
+                margin: 0 auto;
+            }
+
+            .nav-link {
+                justify-content: center;
+                padding: 12px 8px;
+            }
+
+            .nav-icon {
+                width: 24px;
+                height: 24px;
+            }
+
+            .main-content {
+                margin-left: 72px;
+                padding: 20px 16px;
+            }
+
+            .top-bar {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
+            }
+
+            .page-title small {
+                display: block;
+                margin-left: 0;
+                margin-top: 4px;
+            }
+
+            .iframe-container {
+                height: calc(100vh - 180px);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .sidebar {
+                width: 60px;
+                padding: 14px 6px;
+            }
+            .main-content {
+                margin-left: 60px;
+                padding: 16px 12px;
+            }
+            .nav-link {
+                padding: 10px 4px;
+            }
+            .nav-icon {
+                width: 20px;
+                height: 20px;
+            }
+            .iframe-container {
+                border-radius: var(--radius-md);
+                height: calc(100vh - 150px);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div class="logo">
+            <div class="logo-icon">F</div>
+            <div class="logo-text">
+                <h1>Falcon</h1>
+                <span>educacional</span>
+            </div>
+        </div>
+
+        <nav>
+            <ul class="nav-menu">
+                <li class="nav-item">
+                    <a href="#" class="nav-link active" data-page="relatorio">
+                        <!-- Ícone Relógio (Lucide) -->
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10" />
+                            <polyline points="12 6 12 12 16 14" />
+                        </svg>
+                        <span class="nav-label">Tempo</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link" data-page="questoes">
+                        <!-- Ícone Lista / Perguntas -->
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 6.5L12 18.5" />
+                            <path d="M8 8.5L8 16.5" />
+                            <path d="M16 8.5L16 16.5" />
+                            <rect x="2" y="4" width="20" height="16" rx="2" />
+                        </svg>
+                        <span class="nav-label">Questões</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link" data-page="cronograma">
+                        <!-- Ícone Calendário (Lucide) -->
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                            <line x1="16" y1="2" x2="16" y2="6" />
+                            <line x1="8" y1="2" x2="8" y2="6" />
+                            <line x1="3" y1="10" x2="21" y2="10" />
+                        </svg>
+                        <span class="nav-label">Cronograma</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link" data-page="erros">
+                        <!-- Ícone Livro / Caderno -->
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 6h16" />
+                            <path d="M4 12h16" />
+                            <path d="M4 18h10" />
+                            <rect x="2" y="3" width="20" height="18" rx="2" />
+                        </svg>
+                        <span class="nav-label">Caderno de Erros</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link" data-page="configuracoes">
+                        <!-- Ícone Engrenagem (Lucide) -->
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="3" />
+                            <path d="M12 1v4" />
+                            <path d="M12 19v4" />
+                            <path d="M4.22 4.22l2.83 2.83" />
+                            <path d="M16.95 16.95l2.83 2.83" />
+                            <path d="M1 12h4" />
+                            <path d="M19 12h4" />
+                            <path d="M4.22 19.78l2.83-2.83" />
+                            <path d="M16.95 7.05l2.83-2.83" />
+                        </svg>
+                        <span class="nav-label">Configurações</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <div class="sidebar-footer">
+            <span class="status-dot"></span>
+            <span>Supabase Online</span>
+        </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main-content">
+        <div class="top-bar">
+            <div class="page-title">
+                Dashboard <small id="pageSubtitle">Visão geral</small>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <span style="background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 40px; padding: 4px 14px; font-size: 0.75rem; color: var(--text-secondary);">
+                    🟢 ativo
+                </span>
+            </div>
+        </div>
+
+        <div class="iframe-container">
+            <iframe id="contentFrame" src="relatorio.html" title="Falcon Educacional"></iframe>
+        </div>
+    </main>
+
+    <script>
+        (function() {
+            const pages = {
+                relatorio: { url: 'relatorio.html', label: 'Relatório de tempo' },
+                questoes: { url: 'questões.html', label: 'Questões' },
+                cronograma: { url: 'cronograma.html', label: 'Cronograma' },
+                erros: { url: 'CADERNO DE ERROS.html', label: 'Caderno de Erros' },
+                configuracoes: { url: 'configurações.html', label: 'Configurações' }
+            };
+
+            const iframe = document.getElementById('contentFrame');
+            const subtitleEl = document.getElementById('pageSubtitle');
+
+            function loadPage(pageId) {
+                const page = pages[pageId];
+                if (!page) return;
+
+                iframe.src = page.url;
+
+                if (subtitleEl) {
+                    subtitleEl.textContent = page.label;
+                }
+
+                document.querySelectorAll('.nav-link').forEach(link => {
+                    link.classList.remove('active');
+                    if (link.dataset.page === pageId) {
+                        link.classList.add('active');
+                    }
+                });
+
+                try {
+                    localStorage.setItem('falcon_current_page', pageId);
+                } catch (_) { }
+            }
+
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const page = this.dataset.page;
+                    if (page) loadPage(page);
+                });
+            });
+
+            let lastPage = 'relatorio';
+            try {
+                const saved = localStorage.getItem('falcon_current_page');
+                if (saved && pages[saved]) lastPage = saved;
+            } catch (_) { }
+
+            loadPage(lastPage);
+        })();
+    </script>
+</body>
+</html>

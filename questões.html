@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Falcon Educacional | Controle de Questões</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+        :root {
+            --bg: #f4f6fa;
+            --bg-card: #ffffff;
+            --bg-input: #f8fafc;
+            --bg-hover: #f0f2f5;
+            --bg-item: #f4f6fa;
+            --border: #e2e6ee;
+            --border-focus: #8a9bb5;
+            --accent: #1e2b3c;
+            --accent-light: #eef1f5;
+            --success: #2d8f6f;
+            --danger: #c75b6e;
+            --warn: #b8863a;
+            --text: #1a1a1a;
+            --text-secondary: #4a5a6e;
+            --muted: #8a9bb0;
+            --icon-color: #8a9bb0;
+            --icon-hover: #4a5a6e;
+            --font-mono: 'Space Mono', monospace;
+            --font-body: 'DM Sans', sans-serif;
+            --radius: 16px;
+            --radius-sm: 10px;
+            --shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+            --shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.06);
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font-body);
+            padding: 24px 20px 60px;
+            min-height: 100vh;
+        }
+
+        .dashboard { max-width: 1400px; margin: 0 auto; }
+
+        .icon-svg {
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            flex-shrink: 0;
+        }
+
+        /* HEADER */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 28px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header-title h1 {
+            font-family: var(--font-mono);
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--accent);
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-title h1 span {
+            color: var(--muted);
+            font-weight: 400;
+        }
+
+        .header-title p {
+            font-size: 0.8rem;
+            color: var(--muted);
+            margin-top: 4px;
+            font-family: var(--font-mono);
+        }
+
+        .header-actions { display:flex; gap:10px; flex-wrap:wrap; align-items: center; }
+
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.75rem;
+            padding: 6px 14px;
+            border-radius: 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* CARDS */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            transition: box-shadow 0.2s;
+        }
+        .card:hover { box-shadow: var(--shadow-hover); }
+
+        .card-title {
+            font-size: 0.7rem;
+            font-family: var(--font-mono);
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-title .icon-svg {
+            width: 16px;
+            height: 16px;
+            stroke: var(--muted);
+        }
+
+        /* KPIs */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .kpi-item {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px;
+            box-shadow: var(--shadow);
+        }
+
+        .kpi-value {
+            font-family: var(--font-mono);
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent);
+            line-height: 1;
+        }
+
+        .kpi-label {
+            font-size: 0.7rem;
+            color: var(--muted);
+            margin-top: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* BUTTONS */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 9px 18px;
+            border-radius: 99px;
+            border: none;
+            font-family: var(--font-body);
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+        .btn .icon-svg { width: 18px; height: 18px; }
+        .btn:active { transform: scale(0.97); }
+        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-primary:hover:not(:disabled) { background: #2a3a4e; transform: translateY(-1px); box-shadow: var(--shadow-hover); }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text-secondary); }
+        .btn-ghost:hover { background: var(--bg-hover); }
+        .btn-danger { background: var(--danger); color: #fff; }
+        .btn-danger:hover { background: #b04e5f; }
+        .btn-success { background: var(--success); color: #fff; }
+        .btn-success:hover { background: #247a5e; }
+        .btn-sm { padding: 5px 12px; font-size: 0.78rem; }
+        .btn-icon { padding: 7px; border-radius: 8px; }
+
+        /* FORM */
+        .form-group { display:flex; flex-direction:column; gap:6px; }
+        .form-label {
+            font-size: 0.7rem;
+            font-family: var(--font-mono);
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+        input, select {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            padding: 10px 14px;
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            font-family: var(--font-body);
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        input:focus, select:focus { border-color: var(--border-focus); box-shadow: 0 0 0 3px rgba(30,43,60,0.06); }
+        .form-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: flex-end;
+        }
+        .form-row .form-group { flex: 1; min-width: 120px; }
+
+        /* FILTROS */
+        .filters-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: flex-end;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow);
+        }
+        .filters-bar .form-group { flex: 1; min-width: 130px; }
+
+        /* TABELA */
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        th {
+            text-align: left;
+            padding: 10px 12px;
+            background: var(--bg);
+            color: var(--muted);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--border);
+        }
+        td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        tr:hover td { background: var(--bg-hover); }
+
+        /* CHIP */
+        .chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 99px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+        }
+        .chip-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+
+        /* CALENDÁRIO */
+        .calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 12px; }
+        .cal-header { text-align: center; font-size: 0.65rem; font-family: var(--font-mono); color: var(--muted); padding: 8px 0; }
+        .cal-day {
+            background: var(--bg);
+            border-radius: 12px;
+            padding: 10px 6px;
+            text-align: center;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            min-height: 75px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.2s;
+        }
+        .cal-day:hover { border-color: var(--muted); background: var(--bg-hover); }
+        .cal-day.today { border-color: var(--accent); background: var(--accent-light); }
+        .cal-day.has-study { background: var(--accent-light); border-color: var(--accent); }
+        .cal-day-num { font-weight: 700; font-family: var(--font-mono); font-size: 0.9rem; }
+        .cal-stats { font-size: 0.6rem; font-family: var(--font-mono); display: flex; flex-direction: column; gap: 1px; width: 100%; }
+        .cal-feitas { color: var(--accent); }
+        .cal-certas { color: var(--success); }
+        .cal-pct { color: var(--warn); }
+
+        /* MODAL */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            z-index: 999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s;
+        }
+        .modal-overlay.open { opacity:1; pointer-events:all; }
+        .modal {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 28px;
+            width: 100%;
+            max-width: 480px;
+            box-shadow: var(--shadow-hover);
+        }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .modal-title { font-family: var(--font-mono); font-size: 1rem; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+        .modal-title .icon-svg { width: 20px; height: 20px; stroke: var(--accent); }
+        .modal-close { background: none; border: none; color: var(--muted); font-size: 1.4rem; cursor: pointer; }
+
+        .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; margin-bottom: 20px; }
+        .empty-state { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 0.85rem; }
+
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: var(--bg-card);
+            border-left: 3px solid var(--success);
+            border-radius: var(--radius-sm);
+            padding: 12px 18px;
+            font-size: 0.85rem;
+            z-index: 9999;
+            transform: translateY(80px);
+            opacity: 0;
+            transition: all 0.25s;
+            box-shadow: var(--shadow-hover);
+            border: 1px solid var(--border);
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast.error { border-left-color: var(--danger); }
+
+        @media (max-width: 768px) {
+            body { padding: 16px 12px; }
+            .header-title h1 { font-size: 1.1rem; }
+            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+            .two-col { grid-template-columns: 1fr; }
+            .filters-bar { flex-direction: column; align-items: stretch; }
+            .form-row { flex-direction: column; }
+            .card { padding: 16px; }
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+
+    <div class="header">
+        <div class="header-title">
+            <h1>
+                <svg class="icon-svg" width="28" height="28" viewBox="0 0 24 24" stroke="var(--accent)">
+                    <path d="M4 6h16"/>
+                    <path d="M4 12h16"/>
+                    <path d="M4 18h10"/>
+                    <rect x="2" y="3" width="20" height="18" rx="2"/>
+                </svg>
+                FALCON <span>| QUESTÕES</span>
+            </h1>
+            <p>CONEXÃO DIRETA SUPABASE SQL</p>
+        </div>
+        <div class="header-actions">
+            <div id="connectionStatus" class="status-indicator">
+                <span class="loading-spinner"></span>
+                <span>Conectando...</span>
+            </div>
+            <button class="btn btn-success btn-sm" onclick="exportarCSV()">
+                <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Exportar Backup
+            </button>
+            <button class="btn btn-danger btn-sm" onclick="resetDados()">
+                <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                Limpar Banco
+            </button>
+        </div>
+    </div>
+
+    <!-- FORMULÁRIO -->
+    <div class="card" style="margin-bottom:24px;">
+        <div class="card-title">
+            <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            REGISTRAR SESSÃO DE QUESTÕES
+        </div>
+        <div class="form-row">
+            <div class="form-group" style="flex: 1; min-width: 120px;">
+                <label class="form-label">Data</label>
+                <input type="date" id="questData">
+            </div>
+            <div class="form-group" style="flex: 1.5; min-width: 180px;">
+                <label class="form-label">Matéria</label>
+                <select id="questMateria">
+                    <option value="">Buscando matérias...</option>
+                </select>
+            </div>
+            <div class="form-group" style="flex: 1.5; min-width: 180px;">
+                <label class="form-label">Assunto</label>
+                <select id="questAssunto">
+                    <option value="">Selecione uma matéria primeiro</option>
+                </select>
+            </div>
+            <div class="form-group" style="flex: 0.8; min-width: 90px;">
+                <label class="form-label">Feitas</label>
+                <input type="number" id="questFeitas" value="10" min="1">
+            </div>
+            <div class="form-group" style="flex: 0.8; min-width: 90px;">
+                <label class="form-label">Certas</label>
+                <input type="number" id="questCertas" value="7" min="0">
+            </div>
+            <div>
+                <button class="btn btn-primary" id="btnRegistrarQuestao" style="margin-top:22px;">
+                    <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                    Salvar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <!-- FILTROS -->
+    <div class="filters-bar">
+        <div class="form-group"><label class="form-label">Data Início</label><input type="date" id="filterInicio"></div>
+        <div class="form-group"><label class="form-label">Data Fim</label><input type="date" id="filterFim"></div>
+        <div class="form-group"><label class="form-label">Matéria</label><select id="filterMateria"><option value="">Todas</option></select></div>
+        <button class="btn btn-primary btn-sm" id="btnFiltrar">
+            <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><polygon points="22 3 2 3 10 13 10 21 14 18 14 13 22 3"/></svg>
+            Filtrar
+        </button>
+        <button class="btn btn-ghost btn-sm" id="btnLimparFiltros">Limpar</button>
+    </div>
+
+    <!-- GRÁFICOS -->
+    <div class="two-col">
+        <div class="card"><canvas id="chartComparativo" style="max-height:300px;"></canvas></div>
+        <div class="card"><canvas id="chartEvolucaoAcertos" style="max-height:300px;"></canvas></div>
+    </div>
+
+    <div class="two-col">
+        <div class="card"><canvas id="chartBarMaterias" style="max-height:280px;"></canvas></div>
+        <div class="card"><canvas id="chartPieAcertos" style="max-height:280px;"></canvas></div>
+    </div>
+
+    <!-- CALENDÁRIO -->
+    <div class="card" style="margin-bottom:20px;">
+        <div class="card-title">
+            <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            CALENDÁRIO DE DESEMPENHO
+        </div>
+        <div id="calendarContainer"></div>
+    </div>
+
+    <!-- HISTÓRICO -->
+    <div class="card">
+        <div class="card-title">
+            <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            HISTÓRICO SINCRONIZADO
+        </div>
+        <div class="table-wrap">
+            <table id="historicoTable">
+                <thead><tr><th>Data</th><th>Matéria / Assunto</th><th>Feitas</th><th>Certas</th><th>% Acerto</th><th>Ações</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalDia">
+    <div class="modal">
+        <div class="modal-header">
+            <span class="modal-title" id="modalDiaTitulo">
+                <svg class="icon-svg" width="20" height="20" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                Detalhe do Dia
+            </span>
+            <button class="modal-close" onclick="fecharModal('modalDia')">×</button>
+        </div>
+        <div id="modalDiaConteudo"></div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+    const SUPABASE_URL = 'https://jcoykkvpdxatztioqgkg.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impjb3lra3ZwZHhhdHp0aW9xZ2tnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk4MjE0NDksImV4cCI6MjA5NTM5NzQ0OX0.R2x-A77RUTiMVo7HxD9r4Hj1aTAJ-YdsD3uFaaduY3Q';
+    
+    let supabaseClient = null;
+    let isConnected = false;
+    let questoes = [];
+    let materiasConfig = [];
+    let assuntosConfig = [];
+    let filtroAtivo = { inicio: null, fim: null, materia: null };
+
+    let chartComparativo, chartEvolucao, chartBar, chartPie;
+
+    async function init() {
+        const statusEl = document.getElementById('connectionStatus');
+        try {
+            supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+            const { error } = await supabaseClient.from('materias').select('id', { count: 'exact', head: true });
+            if (error) throw error;
+
+            statusEl.innerHTML = `
+                <svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24" stroke="#2d8f6f"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                <span>Online (Supabase)</span>
+            `;
+            statusEl.style.color = 'var(--success)';
+            isConnected = true;
+
+            await baixarDadosOnline();
+        } catch (e) {
+            console.warn("Modo cache local:", e);
+            statusEl.innerHTML = `
+                <svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24" stroke="#c75b6e"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                <span>Modo Offline</span>
+            `;
+            statusEl.style.color = 'var(--danger)';
+            isConnected = false;
+            carregarDadosFallback();
+        }
+
+        popularFiltrosEMaterias();
+        renderizarTudo();
+    }
+
+    async function baixarDadosOnline() {
+        const { data: mats } = await supabaseClient.from('materias').select('*').order('nome');
+        materiasConfig = mats ? mats.map(m => ({ id: m.id, nome: m.nome, cor: m.cor || '#1e2b3c' })) : [];
+        localStorage.setItem('falcon_materias_config', JSON.stringify(materiasConfig));
+
+        const { data: ass } = await supabaseClient.from('assuntos').select('*').order('nome');
+        assuntosConfig = ass ? ass.map(a => ({ id: a.id, materiaId: a.materia_id, nome: a.nome })) : [];
+        localStorage.setItem('falcon_assuntos_config', JSON.stringify(assuntosConfig));
+
+        const { data: quests } = await supabaseClient.from('questoes').select('*').order('data', { ascending: false });
+        questoes = quests ? quests.map(q => ({
+            id: q.id,
+            data: q.data,
+            materia: q.materia,
+            assunto: q.assunto || 'Geral',
+            feitas: parseInt(q.feitas || 0),
+            certas: parseInt(q.certas || 0)
+        })) : [];
+        localStorage.setItem('falcon_questoes', JSON.stringify(questoes));
+    }
+
+    function carregarDadosFallback() {
+        materiasConfig = JSON.parse(localStorage.getItem('falcon_materias_config') || '[]');
+        assuntosConfig = JSON.parse(localStorage.getItem('falcon_assuntos_config') || '[]');
+        questoes = JSON.parse(localStorage.getItem('falcon_questoes') || '[]');
+    }
+
+    function salvarQuestoesLocal() {
+        localStorage.setItem('falcon_questoes', JSON.stringify(questoes));
+    }
+
+    function popularFiltrosEMaterias() {
+        const questMateriaSelect = document.getElementById('questMateria');
+        const filterMateriaSelect = document.getElementById('filterMateria');
+
+        if (materiasConfig.length === 0) {
+            questMateriaSelect.innerHTML = '<option value="">Nenhuma matéria encontrada</option>';
+            filterMateriaSelect.innerHTML = '<option value="">Todas</option>';
+            return;
+        }
+
+        questMateriaSelect.innerHTML = '<option value="">Selecione a matéria...</option>' +
+            materiasConfig.map(m => `<option value="${m.nome}" data-id="${m.id}">${m.nome}</option>`).join('');
+
+        filterMateriaSelect.innerHTML = '<option value="">Todas</option>' +
+            materiasConfig.map(m => `<option value="${m.nome}">${m.nome}</option>`).join('');
+
+        questMateriaSelect.onchange = function() {
+            const selectedOption = this.options[this.selectedIndex];
+            const materiaId = selectedOption.getAttribute('data-id');
+            const questAssuntoSelect = document.getElementById('questAssunto');
+
+            if (!materiaId) {
+                questAssuntoSelect.innerHTML = '<option value="">Selecione uma matéria primeiro</option>';
+                return;
+            }
+
+            const filtrados = assuntosConfig.filter(a => a.materiaId === materiaId);
+            if (filtrados.length === 0) {
+                questAssuntoSelect.innerHTML = '<option value="Geral">Geral</option>';
+            } else {
+                questAssuntoSelect.innerHTML = '<option value="Geral">Geral</option>' +
+                    filtrados.map(a => `<option value="${a.nome}">${a.nome}</option>`).join('');
+            }
+        };
+    }
+
+    async function registrarQuestao(data, materia, assunto, feitas, certas) {
+        const btn = document.getElementById('btnRegistrarQuestao');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="loading-spinner"></span> Salvando...';
+
+        const generatedId = 'qst_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+        const novaSessao = { id: generatedId, data, materia, assunto, feitas, certas };
+
+        questoes.push(novaSessao);
+        salvarQuestoesLocal();
+        renderizarTudo();
+
+        if (supabaseClient && isConnected) {
+            try {
+                const { error } = await supabaseClient.from('questoes').insert([{
+                    id: generatedId,
+                    data: data,
+                    materia: materia,
+                    assunto: assunto,
+                    feitas: parseInt(feitas),
+                    certas: parseInt(certas)
+                }]);
+                if (error) throw error;
+                toast("Registrado no banco online!");
+            } catch (err) {
+                console.error("Erro ao persistir:", err);
+                toast("Erro de conexão. Salvo localmente.", "error");
+            }
+        } else {
+            toast("Modo Offline. Salvo localmente.");
+        }
+
+        btn.disabled = false;
+        btn.innerHTML = `
+            <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            Salvar
+        `;
+    }
+
+    async function excluirQuestao(id) {
+        if (!confirm("Tem certeza que deseja excluir esta sessão?")) return;
+
+        questoes = questoes.filter(q => q.id !== id);
+        salvarQuestoesLocal();
+        renderizarTudo();
+
+        if (supabaseClient && isConnected) {
+            try {
+                const { error } = await supabaseClient.from('questoes').delete().eq('id', id);
+                if (error) throw error;
+                toast("Removido do banco online!");
+            } catch (err) {
+                console.error("Erro ao deletar:", err);
+            }
+        }
+    }
+
+    function getQuestoesFiltradas() {
+        return questoes.filter(q => {
+            if (filtroAtivo.inicio && q.data < filtroAtivo.inicio) return false;
+            if (filtroAtivo.fim && q.data > filtroAtivo.fim) return false;
+            if (filtroAtivo.materia && q.materia !== filtroAtivo.materia) return false;
+            return true;
+        });
+    }
+
+    function atualizarKPIs() {
+        const filtradas = getQuestoesFiltradas();
+        let totalFeitas = 0, totalCertas = 0;
+        filtradas.forEach(q => { totalFeitas += q.feitas; totalCertas += q.certas; });
+        const taxaGeral = totalFeitas === 0 ? 0 : (totalCertas / totalFeitas * 100);
+
+        const hoje = new Date().toISOString().slice(0,10);
+        const hojeFeitas = questoes.filter(q => q.data === hoje).reduce((a,b)=>a+b.feitas,0);
+        const hojeCertas = questoes.filter(q => q.data === hoje).reduce((a,b)=>a+b.certas,0);
+
+        document.getElementById('kpiGrid').innerHTML = `
+            <div class="kpi-item"><div class="kpi-value">${totalFeitas}</div><div class="kpi-label">Total Feitas</div></div>
+            <div class="kpi-item"><div class="kpi-value">${totalCertas}</div><div class="kpi-label">Total Certas</div></div>
+            <div class="kpi-item"><div class="kpi-value">${taxaGeral.toFixed(1)}%</div><div class="kpi-label">Taxa Geral</div></div>
+            <div class="kpi-item"><div class="kpi-value">${hojeFeitas}</div><div class="kpi-label">Hoje (Feitas)</div></div>
+            <div class="kpi-item"><div class="kpi-value">${hojeCertas}</div><div class="kpi-label">Hoje (Certas)</div></div>
+        `;
+    }
+
+    function atualizarHistorico() {
+        const filtradas = getQuestoesFiltradas();
+        const tbody = document.querySelector('#historicoTable tbody');
+        tbody.innerHTML = '';
+
+        const ordenadas = [...filtradas].sort((a,b)=>b.data.localeCompare(a.data));
+        if (ordenadas.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state">Nenhum registro de questão encontrado</div></td></tr>`;
+            return;
+        }
+
+        ordenadas.forEach(q => {
+            const pct = q.feitas === 0 ? 0 : (q.certas/q.feitas*100).toFixed(1);
+            const objMateria = materiasConfig.find(m => m.nome === q.materia);
+            const corMateria = objMateria ? objMateria.cor : '#1e2b3c';
+
+            const row = tbody.insertRow();
+            row.insertCell(0).textContent = q.data;
+            row.insertCell(1).innerHTML = `
+                <div style="display:flex; flex-direction:column; gap:2px;">
+                    <span class="chip"><span class="chip-dot" style="background:${corMateria};"></span>${q.materia}</span>
+                    <span style="font-size:0.7rem; color:var(--muted); padding-left: 4px;">${q.assunto}</span>
+                </div>`;
+            row.insertCell(2).innerHTML = `<strong style="color:var(--accent)">${q.feitas}</strong>`;
+            row.insertCell(3).innerHTML = `<strong style="color:var(--success)">${q.certas}</strong>`;
+            row.insertCell(4).innerHTML = `<span style="color:${pct>=70?'var(--success)':pct>=50?'var(--warn)':'var(--danger)'}">${pct}%</span>`;
+            row.insertCell(5).innerHTML = `
+                <button class="btn btn-danger btn-sm btn-icon" onclick="excluirQuestao('${q.id}')">
+                    <svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                </button>
+            `;
+        });
+    }
+
+    function atualizarGraficos() {
+        const filtradas = getQuestoesFiltradas();
+        const sorted = [...filtradas].sort((a,b)=>a.data.localeCompare(b.data));
+        const labels = sorted.map((q,i)=> `${q.data.slice(5)} #${i+1}`);
+        const feitasData = sorted.map(q=>q.feitas);
+        const certasData = sorted.map(q=>q.certas);
+
+        if (chartComparativo) chartComparativo.destroy();
+        chartComparativo = new Chart(document.getElementById('chartComparativo').getContext('2d'), {
+            type: 'bar',
+            data: { labels, datasets: [
+                { label: 'Feitas', data: feitasData, backgroundColor: '#1e2b3c', borderRadius: 4 },
+                { label: 'Certas', data: certasData, backgroundColor: '#2d8f6f', borderRadius: 4 }
+            ]},
+            options: { responsive: true }
+        });
+
+        const taxas = sorted.map(q => q.feitas === 0 ? 0 : (q.certas/q.feitas*100));
+        if (chartEvolucao) chartEvolucao.destroy();
+        chartEvolucao = new Chart(document.getElementById('chartEvolucaoAcertos').getContext('2d'), {
+            type: 'line',
+            data: { labels, datasets: [{ label: 'Rendimento (%)', data: taxas, borderColor: '#b8863a', backgroundColor: 'rgba(184,134,58,0.05)', fill: true, tension: 0.2 }] },
+            options: { responsive: true, scales: { y: { min: 0, max: 100 } } }
+        });
+
+        const materiaMap = new Map();
+        filtradas.forEach(q => { materiaMap.set(q.materia, (materiaMap.get(q.materia)||0) + q.feitas); });
+
+        const matLabels = Array.from(materiaMap.keys());
+        const matValues = Array.from(materiaMap.values());
+        const matCores = matLabels.map(nome => {
+            const m = materiasConfig.find(mc => mc.nome === nome);
+            return m ? m.cor : '#1e2b3c';
+        });
+
+        if (chartBar) chartBar.destroy();
+        chartBar = new Chart(document.getElementById('chartBarMaterias').getContext('2d'), {
+            type: 'bar',
+            data: { labels: matLabels, datasets: [{ label: 'Total Questões', data: matValues, backgroundColor: matCores, borderRadius: 6 }] },
+            options: { responsive: true }
+        });
+
+        let totalFeitas = 0, totalCertas = 0;
+        filtradas.forEach(q => { totalFeitas += q.feitas; totalCertas += q.certas; });
+        const totalErros = totalFeitas - totalCertas;
+
+        if (chartPie) chartPie.destroy();
+        chartPie = new Chart(document.getElementById('chartPieAcertos').getContext('2d'), {
+            type: 'doughnut',
+            data: { labels: ['Acertos', 'Erros'], datasets: [{ data: [totalCertas, totalErros], backgroundColor: ['#2d8f6f', '#c75b6e'], borderWidth: 0 }] },
+            options: { responsive: true }
+        });
+    }
+
+    function renderizarCalendario() {
+        const hoje = new Date();
+        const ano = hoje.getFullYear();
+        const mes = hoje.getMonth();
+        const primeiroDia = new Date(ano, mes, 1);
+        const diasNoMes = new Date(ano, mes+1, 0).getDate();
+        const inicioSemana = primeiroDia.getDay();
+
+        const porDia = new Map();
+        questoes.forEach(q => {
+            if (!porDia.has(q.data)) porDia.set(q.data, { feitas:0, certas:0 });
+            const dia = porDia.get(q.data);
+            dia.feitas += q.feitas;
+            dia.certas += q.certas;
+        });
+
+        let html = '<div class="calendar">';
+        ['DOM','SEG','TER','QUA','QUI','SEX','SÁB'].forEach(d => html+=`<div class="cal-header">${d}</div>`);
+        for (let i=0; i<inicioSemana; i++) html+=`<div></div>`;
+        for (let dia=1; dia<=diasNoMes; dia++) {
+            const dataStr = `${ano}-${(mes+1).toString().padStart(2,'0')}-${dia.toString().padStart(2,'0')}`;
+            const stats = porDia.get(dataStr);
+            const hasStudy = stats && stats.feitas > 0;
+            const pct = stats && stats.feitas>0 ? (stats.certas/stats.feitas*100).toFixed(0) : 0;
+            const isToday = dataStr === new Date().toISOString().slice(0,10);
+
+            html += `<div class="cal-day ${isToday?'today':''} ${hasStudy?'has-study':''}" data-data="${dataStr}">
+                <span class="cal-day-num">${dia}</span>`;
+            if (hasStudy) {
+                html += `<div class="cal-stats">
+                    <span class="cal-feitas">${stats.feitas} feitas</span>
+                    <span class="cal-certas">${stats.certas} certas</span>
+                    <span class="cal-pct">${pct}%</span>
+                </div>`;
+            }
+            html += `</div>`;
+        }
+        html += '</div>';
+        document.getElementById('calendarContainer').innerHTML = html;
+        document.querySelectorAll('.cal-day').forEach(el => {
+            if (el.dataset.data) el.addEventListener('click', ()=>abrirModalDia(el.dataset.data));
+        });
+    }
+
+    function abrirModalDia(dataStr) {
+        const sessoesDia = questoes.filter(q => q.data === dataStr);
+        const totalFeitas = sessoesDia.reduce((a,b)=>a+b.feitas,0);
+        const totalCertas = sessoesDia.reduce((a,b)=>a+b.certas,0);
+
+        let conteudo = `<p style="margin-bottom:12px;"><strong>${dataStr}</strong> — Total: ${totalFeitas} feitas, ${totalCertas} certas</p>`;
+        if (sessoesDia.length === 0) {
+            conteudo += '<p style="color:var(--muted)">Nenhum registro de questões neste dia.</p>';
+        } else {
+            conteudo += `<div class="table-wrap"><table><thead><tr><th>Matéria</th><th>Feitas</th><th>Certas</th></tr></thead><tbody>`;
+            sessoesDia.forEach(s => {
+                conteudo += `<tr><td><strong>${s.materia}</strong><br><small>${s.assunto}</small></td><td>${s.feitas}</td><td>${s.certas}</td></tr>`;
+            });
+            conteudo += `</tbody></table></div>`;
+        }
+        document.getElementById('modalDiaTitulo').innerHTML = `
+            <svg class="icon-svg" width="20" height="20" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            Resumo Diário
+        `;
+        document.getElementById('modalDiaConteudo').innerHTML = conteudo;
+        document.getElementById('modalDia').classList.add('open');
+    }
+
+    function renderizarTudo() {
+        atualizarKPIs();
+        atualizarHistorico();
+        atualizarGraficos();
+        renderizarCalendario();
+    }
+
+    function exportarCSV() {
+        let linhas = ['Data,Matéria,Assunto,Feitas,Certas'];
+        questoes.forEach(q => linhas.push(`"${q.data}","${q.materia}","${q.assunto}",${q.feitas},${q.certas}`));
+        const blob = new Blob([linhas.join('\n')], {type:'text/csv;charset=utf-8;'});
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `backup_questoes_falcon.csv`;
+        a.click();
+    }
+
+    async function resetDados() {
+        if (!confirm("Deseja deletar TODO o histórico de questões do Supabase? Esta ação é irreversível.")) return;
+        questoes = [];
+        salvarQuestoesLocal();
+        renderizarTudo();
+        if (supabaseClient && isConnected) {
+            await supabaseClient.from('questoes').delete().neq('id', 'placeholder_vazio');
+            toast("Tabela resetada online!");
+        }
+    }
+
+    function fecharModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function toast(msg, tipo='success') {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.className = 'toast' + (tipo === 'error' ? ' error' : '');
+        t.classList.add('show');
+        setTimeout(()=>t.classList.remove('show'), 2500);
+    }
+
+    document.getElementById('questData').value = new Date().toISOString().slice(0,10);
+    document.getElementById('btnRegistrarQuestao').onclick = () => {
+        const data = document.getElementById('questData').value;
+        const materia = document.getElementById('questMateria').value;
+        const assunto = document.getElementById('questAssunto').value;
+        let feitas = parseInt(document.getElementById('questFeitas').value);
+        let certas = parseInt(document.getElementById('questCertas').value);
+
+        if (!data || !materia || !assunto) { toast("Preencha todos os campos!", "error"); return; }
+        if (isNaN(feitas) || feitas <= 0) feitas = 1;
+        if (isNaN(certas) || certas < 0) certas = 0;
+        if (certas > feitas) certas = feitas;
+
+        registrarQuestao(data, materia, assunto, feitas, certas);
+    };
+
+    document.getElementById('btnFiltrar').onclick = () => {
+        filtroAtivo.inicio = document.getElementById('filterInicio').value;
+        filtroAtivo.fim = document.getElementById('filterFim').value;
+        filtroAtivo.materia = document.getElementById('filterMateria').value;
+        renderizarTudo();
+        toast("Filtros aplicados!");
+    };
+
+    document.getElementById('btnLimparFiltros').onclick = () => {
+        document.getElementById('filterInicio').value = '';
+        document.getElementById('filterFim').value = '';
+        document.getElementById('filterMateria').value = '';
+        filtroAtivo = { inicio: null, fim: null, materia: null };
+        renderizarTudo();
+    };
+
+    init();
+</script>
+</body>
+</html>

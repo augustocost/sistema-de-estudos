@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Falcon Educacional | Configurações</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #f4f6fa;
+            --bg-card: #ffffff;
+            --bg-input: #f8fafc;
+            --bg-hover: #f0f2f5;
+            --bg-item: #f4f6fa;
+            --border: #e2e6ee;
+            --border-focus: #8a9bb5;
+            --accent: #1e2b3c;
+            --accent-light: #eef1f5;
+            --success: #2d8f6f;
+            --danger: #c75b6e;
+            --warn: #b8863a;
+            --text: #1a1a1a;
+            --text-secondary: #4a5a6e;
+            --muted: #8a9bb0;
+            --icon-color: #8a9bb0;
+            --icon-hover: #4a5a6e;
+            --font-mono: 'Space Mono', monospace;
+            --font-body: 'DM Sans', sans-serif;
+            --radius: 16px;
+            --radius-sm: 10px;
+            --shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+            --shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.06);
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font-body);
+            padding: 24px 20px 60px;
+            min-height: 100vh;
+        }
+
+        .dashboard { max-width: 1400px; margin: 0 auto; }
+
+        .icon-svg {
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            flex-shrink: 0;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 28px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header-title h1 {
+            font-family: var(--font-mono);
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--accent);
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-title h1 span {
+            color: var(--muted);
+            font-weight: 400;
+        }
+
+        .header-title p {
+            font-size: 0.8rem;
+            color: var(--muted);
+            margin-top: 4px;
+        }
+
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.75rem;
+            padding: 6px 14px;
+            border-radius: 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 24px;
+        }
+
+        .tab-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 10px 24px;
+            border-radius: 40px;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tab-btn .icon-svg {
+            width: 18px;
+            height: 18px;
+            stroke: var(--muted);
+        }
+
+        .tab-btn:hover {
+            background: var(--bg-hover);
+            border-color: var(--muted);
+        }
+
+        .tab-btn.active {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+        }
+
+        .tab-btn.active .icon-svg {
+            stroke: #fff;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow);
+            transition: box-shadow 0.2s;
+        }
+        .card:hover { box-shadow: var(--shadow-hover); }
+
+        .card-title {
+            font-size: 0.7rem;
+            font-family: var(--font-mono);
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-title .icon-svg {
+            width: 16px;
+            height: 16px;
+            stroke: var(--muted);
+        }
+
+        .two-col {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+        }
+
+        .materia-form-container {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            margin-bottom: 16px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+        .form-label {
+            font-size: 0.7rem;
+            font-family: var(--font-mono);
+            color: var(--muted);
+            display: block;
+            margin-bottom: 6px;
+        }
+        input, select, textarea {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            padding: 10px 14px;
+            border-radius: 10px;
+            color: var(--text);
+            font-size: 0.9rem;
+            font-family: var(--font-body);
+            transition: border-color 0.2s;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 3px rgba(30, 43, 60, 0.06);
+        }
+
+        .color-picker-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            padding: 6px 12px;
+            border-radius: 10px;
+            height: 44px;
+        }
+        input[type="color"] {
+            width: 30px;
+            height: 30px;
+            padding: 0;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            background: transparent;
+        }
+        .color-hex-label {
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            color: var(--muted);
+        }
+        .materia-tag-cor {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 22px;
+            border-radius: 30px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.85rem;
+            font-family: var(--font-body);
+        }
+        .btn .icon-svg {
+            width: 18px;
+            height: 18px;
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-primary:hover:not(:disabled) { background: #2a3a4e; transform: translateY(-1px); box-shadow: var(--shadow-hover); }
+        .btn-danger { background: var(--danger); color: #fff; }
+        .btn-danger:hover:not(:disabled) { background: #b04e5f; }
+        .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text-secondary); }
+        .btn-ghost:hover:not(:disabled) { background: var(--bg-hover); }
+        .btn-success { background: var(--success); color: #fff; }
+        .btn-success:hover:not(:disabled) { background: #247a5e; }
+        .btn-sm { padding: 6px 14px; font-size: 0.75rem; }
+
+        .lista-item {
+            background: var(--bg-item);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            transition: border-color 0.2s;
+        }
+        .lista-item:hover { border-color: var(--muted); }
+
+        .lista-info { flex: 1; }
+        .lista-nome {
+            font-weight: 700;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .lista-sub {
+            font-size: 0.7rem;
+            color: var(--muted);
+            margin-top: 4px;
+        }
+
+        .assuntos-list {
+            margin-top: 10px;
+            padding-left: 20px;
+            border-left: 2px solid var(--accent);
+        }
+
+        .assunto-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 10px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin-bottom: 6px;
+            font-size: 0.8rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--muted);
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: var(--bg-card);
+            border-left: 3px solid var(--success);
+            border-radius: 8px;
+            padding: 12px 20px;
+            z-index: 1100;
+            transform: translateY(80px);
+            opacity: 0;
+            transition: all 0.25s;
+            box-shadow: var(--shadow-hover);
+            border: 1px solid var(--border);
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast.error { border-left-color: var(--danger); }
+
+        hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+        input[type="file"] {
+            padding: 8px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        @media (max-width: 768px) {
+            body { padding: 16px 12px; }
+            .header-title h1 { font-size: 1.1rem; }
+            .materia-form-container { flex-direction: column; align-items: stretch; }
+            .card { padding: 16px; }
+            .tabs { gap: 4px; }
+            .tab-btn { padding: 8px 14px; font-size: 0.7rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <div class="header">
+        <div class="header-title">
+            <h1>
+                <svg class="icon-svg" width="28" height="28" viewBox="0 0 24 24" stroke="var(--accent)">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M12 1v4"/>
+                    <path d="M12 19v4"/>
+                    <path d="M4.22 4.22l2.83 2.83"/>
+                    <path d="M16.95 16.95l2.83 2.83"/>
+                    <path d="M1 12h4"/>
+                    <path d="M19 12h4"/>
+                    <path d="M4.22 19.78l2.83-2.83"/>
+                    <path d="M16.95 7.05l2.83-2.83"/>
+                </svg>
+                FALCON <span>| CONFIGURAÇÕES</span>
+            </h1>
+            <p>gerencie matérias, assuntos e importe/exporte dados</p>
+        </div>
+        <div id="connectionStatus" class="status-indicator">
+            <span class="loading-spinner"></span>
+            <span>Conectando ao Supabase...</span>
+        </div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="materias">
+            <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            Matérias
+        </button>
+        <button class="tab-btn" data-tab="assuntos">
+            <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            Assuntos
+        </button>
+        <button class="tab-btn" data-tab="importar">
+            <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Importar
+        </button>
+        <button class="tab-btn" data-tab="exportar">
+            <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Exportar
+        </button>
+    </div>
+
+    <!-- TAB MATÉRIAS -->
+    <div id="tab-materias" class="tab-content active">
+        <div class="card">
+            <div class="card-title">
+                <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                ADICIONAR NOVA MATÉRIA
+            </div>
+            <div class="materia-form-container">
+                <div class="form-group" style="flex: 1; min-width: 260px; margin-bottom: 0;">
+                    <label class="form-label">Nome da matéria</label>
+                    <input type="text" id="novaMateriaNome" placeholder="Ex: Direito Administrativo, Redes, Matemática">
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label">Cor da Matéria</label>
+                    <div class="color-picker-wrapper">
+                        <input type="color" id="novaMateriaCor" value="#1e2b3c">
+                        <span id="labelCorHex" class="color-hex-label">#1e2b3c</span>
+                    </div>
+                </div>
+            </div>
+            <button class="btn btn-primary" id="btnAdicionarMateria">
+                <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                Adicionar Matéria
+            </button>
+        </div>
+
+        <div class="card">
+            <div class="card-title">
+                <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/><rect x="2" y="3" width="20" height="18" rx="2"/></svg>
+                MATÉRIAS CADASTRADAS
+            </div>
+            <div id="listaMateriasContainer">
+                <div class="empty-state">Carregando matérias...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB ASSUNTOS -->
+    <div id="tab-assuntos" class="tab-content">
+        <div class="card">
+            <div class="card-title">
+                <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                ADICIONAR ASSUNTO
+            </div>
+            <div class="form-group">
+                <label class="form-label">Matéria</label>
+                <select id="assuntoMateriaSelect">
+                    <option value="">Carregando matérias...</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Nome do assunto</label>
+                <input type="text" id="novoAssuntoNome" placeholder="Ex: Cabos de rede, Juros compostos, Crase">
+            </div>
+            <button class="btn btn-primary" id="btnAdicionarAssunto">
+                <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                Adicionar Assunto
+            </button>
+        </div>
+
+        <div class="card">
+            <div class="card-title">
+                <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                ASSUNTOS POR MATÉRIA
+            </div>
+            <div id="listaAssuntosContainer">
+                <div class="empty-state">Carregando assuntos...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB IMPORTAR -->
+    <div id="tab-importar" class="tab-content">
+        <div class="card">
+            <div class="card-title">
+                <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                IMPORTAR DADOS (JSON)
+            </div>
+            <p style="color: var(--text-secondary); margin-bottom: 16px; font-size: 0.85rem;">
+                Importe arquivos JSON exportados de outros sistemas ou backups.
+                Você pode importar cada módulo separadamente.
+            </p>
+
+            <div style="margin-bottom: 20px;">
+                <label class="form-label">Importar Questões</label>
+                <input type="file" id="importQuestoesFile" accept=".json">
+                <button class="btn btn-primary btn-sm" id="btnImportarQuestoes" style="margin-top: 8px;">
+                    <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    Importar Questões
+                </button>
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <label class="form-label">Importar Horários / Cronograma</label>
+                <input type="file" id="importHorariosFile" accept=".json">
+                <button class="btn btn-primary btn-sm" id="btnImportarHorarios" style="margin-top: 8px;">
+                    <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    Importar Horários
+                </button>
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <label class="form-label">Importar Caderno de Erros</label>
+                <input type="file" id="importErrosFile" accept=".json">
+                <button class="btn btn-primary btn-sm" id="btnImportarErros" style="margin-top: 8px;">
+                    <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    Importar Erros
+                </button>
+            </div>
+
+            <hr>
+            <div>
+                <label class="form-label">Importar Backup Completo (todos os dados)</label>
+                <input type="file" id="importFullFile" accept=".json">
+                <button class="btn btn-success" id="btnImportarFull" style="margin-top: 8px;">
+                    <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    Restaurar Backup Completo
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB EXPORTAR -->
+    <div id="tab-exportar" class="tab-content">
+        <div class="card">
+            <div class="card-title">
+                <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                EXPORTAR DADOS (BACKUP)
+            </div>
+            <p style="color: var(--text-secondary); margin-bottom: 20px;">
+                Clique nos botões abaixo para baixar seus dados em formato JSON.
+                Guarde esses arquivos como backup ou para transferir entre dispositivos.
+            </p>
+
+            <div class="two-col" style="margin-bottom: 20px;">
+                <button class="btn btn-primary" id="btnExportarQuestoes">
+                    <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    Exportar Questões
+                </button>
+                <button class="btn btn-primary" id="btnExportarHorarios">
+                    <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    Exportar Horários
+                </button>
+                <button class="btn btn-primary" id="btnExportarErros">
+                    <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    Exportar Erros
+                </button>
+                <button class="btn btn-primary" id="btnExportarMateriasAssuntos">
+                    <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    Exportar Matérias/Assuntos
+                </button>
+            </div>
+
+            <hr>
+            <button class="btn btn-success" id="btnExportarFull" style="width:100%;justify-content:center;">
+                <svg class="icon-svg" width="20" height="20" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Exportar BACKUP COMPLETO (tudo)
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+    const SUPABASE_URL = 'https://jcoykkvpdxatztioqgkg.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impjb3lra3ZwZHhhdHp0aW9xZ2tnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk4MjE0NDksImV4cCI6MjA5NTM5NzQ0OX0.R2x-A77RUTiMVo7HxD9r4Hj1aTAJ-YdsD3uFaaduY3Q';
+
+    let supabaseClient = null;
+    let isConnected = false;
+    let materiasConfig = [];
+    let assuntosConfig = [];
+
+    document.getElementById('novaMateriaCor').addEventListener('input', function(e) {
+        document.getElementById('labelCorHex').textContent = e.target.value.toUpperCase();
+    });
+
+    async function initSupabase() {
+        const statusEl = document.getElementById('connectionStatus');
+
+        try {
+            supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+            const { error } = await supabaseClient.from('materias').select('id', { count: 'exact', head: true });
+
+            if (error) throw error;
+
+            statusEl.innerHTML = `
+                <svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24" stroke="#2d8f6f"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                <span>Conectado ao Supabase</span>
+            `;
+            statusEl.style.color = 'var(--success)';
+            isConnected = true;
+
+            await carregarMaterias();
+            await carregarAssuntos();
+        } catch (error) {
+            console.error('Erro ao conectar Supabase:', error);
+            statusEl.innerHTML = `
+                <svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24" stroke="#c75b6e"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                <span>Modo Offline (Cache Local)</span>
+            `;
+            statusEl.style.color = 'var(--danger)';
+            isConnected = false;
+
+            carregarConfigsFallback();
+        }
+        renderizarMaterias();
+        renderizarAssuntos();
+    }
+
+    function carregarConfigsFallback() {
+        const savedMaterias = localStorage.getItem('falcon_materias_config');
+        const savedAssuntos = localStorage.getItem('falcon_assuntos_config');
+        materiasConfig = savedMaterias ? JSON.parse(savedMaterias) : [];
+        assuntosConfig = savedAssuntos ? JSON.parse(savedAssuntos) : [];
+    }
+
+    function salvarConfigsFallback() {
+        localStorage.setItem('falcon_materias_config', JSON.stringify(materiasConfig));
+        localStorage.setItem('falcon_assuntos_config', JSON.stringify(assuntosConfig));
+    }
+
+    async function carregarMaterias() {
+        if (!supabaseClient || !isConnected) return;
+        try {
+            const { data, error } = await supabaseClient.from('materias').select('*').order('nome');
+            if (error) throw error;
+            materiasConfig = data.map(m => ({ id: m.id, nome: m.nome, cor: m.cor || '#1e2b3c' }));
+            salvarConfigsFallback();
+        } catch (error) {
+            console.error(error);
+        }
+    }
+
+    async function carregarAssuntos() {
+        if (!supabaseClient || !isConnected) return;
+        try {
+            const { data, error } = await supabaseClient.from('assuntos').select('*').order('nome');
+            if (error) throw error;
+            assuntosConfig = data.map(a => ({ id: a.id, materiaId: a.materia_id, nome: a.nome }));
+            salvarConfigsFallback();
+        } catch (error) {
+            console.error(error);
+        }
+    }
+
+    async function adicionarAssuntoSupabase(materiaId, nome) {
+        const generatedId = 'ass_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        if (!supabaseClient || !isConnected) {
+            assuntosConfig.push({ id: generatedId, materiaId, nome });
+            salvarConfigsFallback();
+            return { id: generatedId };
+        }
+        try {
+            const { error } = await supabaseClient.from('assuntos').insert([{ id: generatedId, materia_id: materiaId, nome: nome }]);
+            if (error) throw error;
+            assuntosConfig.push({ id: generatedId, materiaId, nome });
+            salvarConfigsFallback();
+            return { id: generatedId };
+        } catch (error) {
+            console.error('Erro ao gravar assunto no SQL:', error);
+            throw error;
+        }
+    }
+
+    async function adicionarMateriaSupabase(nome, cor) {
+        const generatedId = 'mat_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        if (!supabaseClient || !isConnected) {
+            materiasConfig.push({ id: generatedId, nome, cor });
+            salvarConfigsFallback();
+            return { id: generatedId };
+        }
+        try {
+            const { error } = await supabaseClient.from('materias').insert([{ id: generatedId, nome: nome, cor: cor }]);
+            if (error) throw error;
+            materiasConfig.push({ id: generatedId, nome, cor });
+            salvarConfigsFallback();
+            return { id: generatedId };
+        } catch (error) {
+            console.error(error);
+            throw error;
+        }
+    }
+
+    async function excluirMateriaSupabase(id) {
+        if (!supabaseClient || !isConnected) {
+            materiasConfig = materiasConfig.filter(m => m.id !== id);
+            assuntosConfig = assuntosConfig.filter(a => a.materiaId !== id);
+            salvarConfigsFallback();
+            return;
+        }
+        try {
+            await supabaseClient.from('assuntos').delete().eq('materia_id', id);
+            await supabaseClient.from('materias').delete().eq('id', id);
+            materiasConfig = materiasConfig.filter(m => m.id !== id);
+            assuntosConfig = assuntosConfig.filter(a => a.materiaId !== id);
+            salvarConfigsFallback();
+        } catch (error) {
+            console.error(error);
+        }
+    }
+
+    async function excluirAssuntoSupabase(id) {
+        if (!supabaseClient || !isConnected) {
+            assuntosConfig = assuntosConfig.filter(a => a.id !== id);
+            salvarConfigsFallback();
+            return;
+        }
+        try {
+            await supabaseClient.from('assuntos').delete().eq('id', id);
+            assuntosConfig = assuntosConfig.filter(a => a.id !== id);
+            salvarConfigsFallback();
+        } catch (error) {
+            console.error(error);
+        }
+    }
+
+    function renderizarMaterias() {
+        const container = document.getElementById('listaMateriasContainer');
+        if (materiasConfig.length === 0) {
+            container.innerHTML = '<div class="empty-state">Nenhuma matéria cadastrada</div>';
+            return;
+        }
+
+        container.innerHTML = materiasConfig.map(m => {
+            const corMateria = m.cor || '#1e2b3c';
+            return `
+                <div class="lista-item">
+                    <div class="lista-info">
+                        <div class="lista-nome">
+                            <span class="materia-tag-cor" style="background: ${corMateria};"></span>
+                            <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24" stroke="var(--muted)"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                            ${escapeHtml(m.nome)}
+                        </div>
+                        <div class="lista-sub">${assuntosConfig.filter(a => a.materiaId === m.id).length} assunto(s)</div>
+                    </div>
+                    <button class="btn btn-danger btn-sm" onclick="excluirMateriaHandler('${m.id}')">
+                        <svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                        Excluir
+                    </button>
+                </div>
+            `;
+        }).join('');
+
+        const selectMateria = document.getElementById('assuntoMateriaSelect');
+        if (selectMateria) {
+            selectMateria.innerHTML = '<option value="">Selecione uma matéria...</option>' +
+                materiasConfig.map(m => `<option value="${m.id}">${escapeHtml(m.nome)}</option>`).join('');
+        }
+    }
+
+    function renderizarAssuntos() {
+        const container = document.getElementById('listaAssuntosContainer');
+        if (materiasConfig.length === 0) {
+            container.innerHTML = '<div class="empty-state">Crie matérias primeiro</div>';
+            return;
+        }
+
+        let html = '';
+        for (let materia of materiasConfig) {
+            const assuntosMateria = assuntosConfig.filter(a => a.materiaId === materia.id);
+            const corBorda = materia.cor || '#1e2b3c';
+            html += `
+                <div class="lista-item" style="flex-direction:column; align-items:stretch;">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <strong class="lista-nome">
+                            <span class="materia-tag-cor" style="background: ${corBorda};"></span>
+                            <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24" stroke="var(--muted)"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                            ${escapeHtml(materia.nome)}
+                        </strong>
+                        <button class="btn btn-ghost btn-sm" onclick="abrirAddAssunto('${materia.id}')">
+                            <svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                            Adicionar
+                        </button>
+                    </div>
+                    <div class="assuntos-list" style="border-left-color: ${corBorda};">
+                        ${assuntosMateria.length === 0 ? '<div style="color:var(--muted); padding:8px;">Nenhum assunto cadastrado</div>' : ''}
+                        ${assuntosMateria.map(a => `
+                            <div class="assunto-item">
+                                <span>
+                                    <svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24" stroke="var(--muted)"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                                    ${escapeHtml(a.nome)}
+                                </span>
+                                <button class="btn btn-danger btn-sm" onclick="excluirAssuntoHandler('${a.id}')">
+                                    <svg class="icon-svg" width="12" height="12" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                </button>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+        container.innerHTML = html;
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m]));
+    }
+
+    window.excluirMateriaHandler = async function(id) {
+        const materia = materiasConfig.find(m => m.id === id);
+        if (!materia) return;
+        if (confirm(`Excluir "${materia.nome}" e todos os seus assuntos?`)) {
+            await excluirMateriaSupabase(id);
+            renderizarMaterias();
+            renderizarAssuntos();
+            toast(`Matéria "${materia.nome}" excluída`);
+        }
+    };
+
+    window.excluirAssuntoHandler = async function(id) {
+        await excluirAssuntoSupabase(id);
+        renderizarAssuntos();
+        toast("Assunto removido");
+    };
+
+    window.abrirAddAssunto = function(materiaId) {
+        const select = document.getElementById('assuntoMateriaSelect');
+        if (select) select.value = materiaId;
+        document.getElementById('novoAssuntoNome').focus();
+    };
+
+    async function adicionarMateria() {
+        const nome = document.getElementById('novaMateriaNome').value.trim();
+        const cor = document.getElementById('novaMateriaCor').value;
+        if (!nome) { toast("Digite o nome da matéria", 'error'); return; }
+
+        const btn = document.getElementById('btnAdicionarMateria');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="loading-spinner"></span> Gravando...';
+
+        try {
+            await adicionarMateriaSupabase(nome, cor);
+            renderizarMaterias();
+            renderizarAssuntos();
+            document.getElementById('novaMateriaNome').value = '';
+            toast(`Matéria "${nome}" salva com sucesso!`);
+        } catch (error) {
+            toast(`Erro: ${error.message}`, 'error');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = `
+                <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                Adicionar Matéria
+            `;
+        }
+    }
+
+    async function adicionarAssunto() {
+        const materiaId = document.getElementById('assuntoMateriaSelect').value;
+        const nome = document.getElementById('novoAssuntoNome').value.trim();
+        if (!materiaId) { toast("Selecione uma matéria", 'error'); return; }
+        if (!nome) { toast("Digite o nome do assunto", 'error'); return; }
+
+        const btn = document.getElementById('btnAdicionarAssunto');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="loading-spinner"></span> Gravando...';
+
+        try {
+            await adicionarAssuntoSupabase(materiaId, nome);
+            renderizarAssuntos();
+            renderizarMaterias();
+            document.getElementById('novoAssuntoNome').value = '';
+            toast(`Assunto "${nome}" salvo com sucesso!`);
+        } catch (error) {
+            toast(`Erro ao salvar assunto: ${error.message}`, 'error');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = `
+                <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                Adicionar Assunto
+            `;
+        }
+    }
+
+    function importarJSON(fileInput, storageKey, successMsg) {
+        const file = fileInput.files[0];
+        if (!file) { toast("Selecione um arquivo JSON", 'error'); return; }
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                localStorage.setItem(storageKey, JSON.stringify(JSON.parse(e.target.result)));
+                toast(successMsg);
+            } catch (err) { toast("Arquivo inválido", 'error'); }
+        };
+        reader.readAsText(file);
+    }
+
+    function importarFullBackup() {
+        const file = document.getElementById('importFullFile').files[0];
+        if (!file) { toast("Selecione um arquivo JSON de backup", 'error'); return; }
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const b = JSON.parse(e.target.result);
+                if (b.questoes) localStorage.setItem('falcon_questoes', JSON.stringify(b.questoes));
+                if (b.horarios) localStorage.setItem('falcon_cronograma_v2', JSON.stringify(b.horarios));
+                if (b.erros) localStorage.setItem('falcon_erros_lista', JSON.stringify(b.erros));
+                if (b.materiasConfig) localStorage.setItem('falcon_materias_config', JSON.stringify(b.materiasConfig));
+                if (b.assuntosConfig) localStorage.setItem('falcon_assuntos_config', JSON.stringify(b.assuntosConfig));
+                toast("Backup completo restaurado! Recarregue.");
+            } catch (err) { toast("Backup inválido", 'error'); }
+        };
+        reader.readAsText(file);
+    }
+
+    function exportarJSON(data, filename) {
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${filename}_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+    }
+
+    function setupTabs() {
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+            });
+        });
+    }
+
+    document.getElementById('btnAdicionarMateria').onclick = adicionarMateria;
+    document.getElementById('btnAdicionarAssunto').onclick = adicionarAssunto;
+    document.getElementById('btnImportarQuestoes').onclick = () => importarJSON(document.getElementById('importQuestoesFile'), 'falcon_questoes', 'Questões importadas!');
+    document.getElementById('btnImportarHorarios').onclick = () => importarJSON(document.getElementById('importHorariosFile'), 'falcon_cronograma_v2', 'Horários importados!');
+    document.getElementById('btnImportarErros').onclick = () => importarJSON(document.getElementById('importErrosFile'), 'falcon_erros_lista', 'Erros importados!');
+    document.getElementById('btnImportarFull').onclick = importarFullBackup;
+
+    document.getElementById('btnExportarQuestoes').onclick = () => exportarJSON(JSON.parse(localStorage.getItem('falcon_questoes') || '[]'), 'questoes');
+    document.getElementById('btnExportarHorarios').onclick = () => exportarJSON(JSON.parse(localStorage.getItem('falcon_cronograma_v2') || '[]'), 'horarios_cronograma');
+    document.getElementById('btnExportarErros').onclick = () => exportarJSON(JSON.parse(localStorage.getItem('falcon_erros_lista') || '[]'), 'caderno_erros');
+    document.getElementById('btnExportarMateriasAssuntos').onclick = () => exportarJSON({ materias: materiasConfig, assuntos: assuntosConfig }, 'materias_assuntos');
+    document.getElementById('btnExportarFull').onclick = () => exportarJSON({
+        questoes: JSON.parse(localStorage.getItem('falcon_questoes') || '[]'),
+        horarios: JSON.parse(localStorage.getItem('falcon_cronograma_v2') || '[]'),
+        erros: JSON.parse(localStorage.getItem('falcon_erros_lista') || '[]'),
+        materiasConfig,
+        assuntosConfig
+    }, 'backup_completo_falcon');
+
+    function toast(msg, tipo = 'success') {
+        const t = document.getElementById('toast');
+        t.textContent = (tipo === 'success' ? '✓ ' : '✕ ') + msg;
+        t.className = 'toast' + (tipo === 'error' ? ' error' : '');
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    initSupabase();
+    setupTabs();
+</script>
+</body>
+</html>
